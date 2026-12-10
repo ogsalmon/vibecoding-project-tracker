@@ -151,10 +151,18 @@ function TaskCard({ task, now, onEdit, onHandoff }) {
   const { icon, tone, card } = DEADLINE_STYLES[deadline.state];
 
   return (
-    <li className={`min-w-0 break-words border p-3.5 shadow-[2px_2px_0_#07121b] xl:p-4 ${card}`}>
-      <h4 className="text-base font-semibold leading-snug text-text-primary">
-        <button type="button" onClick={() => onEdit(task)} className={`text-left [overflow-wrap:anywhere] hover:underline ${FOCUS_RING}`}>
+    <li className={`relative isolate min-w-0 break-words border p-3.5 shadow-[2px_2px_0_#07121b] xl:p-4 ${card}`}>
+      <h4 className="pr-8 text-base font-semibold leading-snug text-text-primary">
+        <button
+          type="button"
+          aria-label={`Edit task: ${task.title}`}
+          onClick={() => onEdit(task)}
+          className="group cursor-pointer text-left [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] hover:underline hover:after:shadow-[inset_0_0_0_1px_#8ed8d1] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-action-primary"
+        >
           {task.title}
+          <span className="absolute right-2.5 top-2.5 grid size-6 place-items-center border border-[#638999] bg-[#0b1924] text-botanical-aqua group-hover:bg-[#244753]">
+            <PixelIcon name="edit" />
+          </span>
         </button>
       </h4>
       <div className="mt-2"><TypeBadge type={task.type} /></div>
@@ -182,7 +190,7 @@ function TaskCard({ task, now, onEdit, onHandoff }) {
         aria-label={`Hand off to… (${task.title})`}
         value=""
         onChange={(event) => onHandoff(task, event.target.value)}
-        className={`${FIELD} mt-3 font-mono`}
+        className={`${FIELD} relative z-10 mt-3 font-mono`}
       >
         <option value="" disabled>Hand off to…</option>
         {TEAM.filter((name) => name !== task.assignee).map((name) => (
@@ -223,7 +231,30 @@ const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:
 const PRIMARY_BUTTON = `border border-[#ddf3e1] border-b-[#5a826d] border-r-[#5a826d] bg-action-primary px-3 py-1.5 font-mono text-xs font-medium text-surface-page hover:bg-[#d6f1db] ${FOCUS_RING}`;
 const FIELD = `w-full min-w-0 border border-[#638999] bg-[#0b1924] px-2.5 py-2 text-sm text-text-primary ${FOCUS_RING}`;
 
-function TaskDialog({ task, onClose, onSave }) {
+const CONTEXT_TEMPLATE = '## Background\n\n## Constraints\n\n## Tried so far\n\n## Pick up\n';
+const CONTEXT_TOOLS = ['Claude', 'ChatGPT', 'Cursor', 'Lovable', 'Replit', 'Other'];
+const RELATIVE_TIME = new Intl.RelativeTimeFormat('en', { numeric: 'always' });
+
+function ContextTimestamp({ timestamp, now }) {
+  const updatedAt = new Date(timestamp);
+  if (!timestamp || !Number.isFinite(+updatedAt)) {
+    return 'Not updated yet';
+  }
+
+  const minutes = Math.max(0, Math.floor((now - updatedAt) / 60000));
+  let label = 'just now';
+  if (minutes >= 1440) {
+    label = RELATIVE_TIME.format(-Math.floor(minutes / 1440), 'day');
+  } else if (minutes >= 60) {
+    label = RELATIVE_TIME.format(-Math.floor(minutes / 60), 'hour');
+  } else if (minutes > 0) {
+    label = RELATIVE_TIME.format(-minutes, 'minute');
+  }
+
+  return <>Last updated <time dateTime={timestamp}>{label} · {updatedAt.toLocaleString()}</time></>;
+}
+
+function TaskDialog({ task, now, onClose, onSave }) {
   const dialog = useRef(null);
   const [type, setType] = useState(task?.type ?? 'feature');
 
@@ -243,6 +274,11 @@ function TaskDialog({ task, onClose, onSave }) {
       return;
     }
 
+    const savedContext = task?.context ?? '';
+    const enteredContext = event.currentTarget.elements.context.value;
+    // Textareas normalize line endings. Preserve the stored Markdown on unrelated edits.
+    const contextChanged = enteredContext !== savedContext.replace(/\r\n?/g, '\n');
+
     onSave({
       ...task,
       id: task?.id ?? (globalThis.crypto?.randomUUID?.() ?? String(Date.now())),
@@ -253,6 +289,9 @@ function TaskDialog({ task, onClose, onSave }) {
       assignee: fields.get('assignee'),
       dueDate: fields.get('dueDate') || null,
       createdDate: task?.createdDate ?? new Date().toISOString().slice(0, 10),
+      context: contextChanged ? enteredContext : savedContext,
+      contextTool: fields.get('contextTool') || null,
+      contextUpdatedAt: contextChanged ? new Date().toISOString() : (task?.contextUpdatedAt ?? null),
     });
     dialog.current.close();
   }
@@ -303,6 +342,30 @@ function TaskDialog({ task, onClose, onSave }) {
             <input name="dueDate" type="date" defaultValue={task?.dueDate ?? ''} className={FIELD} />
           </label>
         </div>
+        <fieldset className="grid min-w-0 gap-3 border border-[#638999] p-3">
+          <legend className="px-1.5 font-mono text-sm font-medium text-action-primary">Task Context</legend>
+          <div className="grid gap-1.5">
+            <label htmlFor="task-context" className="text-sm">Context (Markdown)</label>
+            <textarea
+              id="task-context"
+              name="context"
+              rows={8}
+              defaultValue={task ? (task.context ?? '') : CONTEXT_TEMPLATE}
+              aria-describedby="task-context-updated"
+              className={`${FIELD} font-mono leading-relaxed shadow-[inset_2px_2px_0_#07121b]`}
+            />
+            <p id="task-context-updated" className="font-mono text-xs text-[#b5cbd6]">
+              <ContextTimestamp timestamp={task?.contextUpdatedAt} now={now} />
+            </p>
+          </div>
+          <label className="grid gap-1.5 text-sm">
+            AI tool (optional)
+            <select name="contextTool" defaultValue={task?.contextTool ?? ''} className={FIELD}>
+              <option value="">None selected</option>
+              {CONTEXT_TOOLS.map((tool) => <option key={tool}>{tool}</option>)}
+            </select>
+          </label>
+        </fieldset>
         <div className="flex justify-end gap-3">
           <button type="button" onClick={() => dialog.current.close()} className={`border border-[#638999] px-3 py-1.5 font-mono text-xs ${FOCUS_RING}`}>Cancel</button>
           <button type="submit" className={PRIMARY_BUTTON}>Save task</button>
@@ -432,7 +495,7 @@ export default function App() {
           </footer>
         </main>
       </div>
-      {editor && <TaskDialog task={editor.task} onSave={saveTask} onClose={() => setEditor(null)} />}
+      {editor && <TaskDialog task={editor.task} now={now} onSave={saveTask} onClose={() => setEditor(null)} />}
       <div role="status" aria-atomic="true" className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-end">
         {handoffNotice && (
           <p className="flex items-center gap-2 border border-[#709aaa] bg-[#142b39] px-4 py-2.5 font-mono text-sm text-action-primary shadow-[3px_3px_0_#030a13]">

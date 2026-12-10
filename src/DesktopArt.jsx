@@ -41,6 +41,7 @@ export function DesktopPlant({ species, className }) {
 }
 
 const PIXEL_ICONS = {
+  edit: 'M11 1h2v1h2v2h1v2l-2 2-5-5zM8 4l5 5-6 6-7 1 1-7zm-6 7-1 4 4-1z',
   clock: 'M4 1h8v2h2v2h1v6h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm0 4H3v6h1v2h8v-2h1V5h-1V3H4zm3 0h2v3h3v2H7z',
   warning: 'M7 1h2v2h2v3h2v3h2v3h1v3H0v-3h1V9h2V6h2V3h2zm0 5v4h2V6zm0 5v2h2v-2z',
   overdue: 'M4 1h8v2h2v2h1v6h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm3 3v5h2V4zm0 6v2h2v-2z',
