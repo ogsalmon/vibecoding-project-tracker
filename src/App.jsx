@@ -3,6 +3,7 @@ import { DesktopPlant, PixelIcon } from './DesktopArt.jsx';
 import { getDeadline } from './deadline.js';
 import { formatTaskContext } from './taskContext.js';
 import AnchorBoard, { EMPTY_ANCHORS } from './AnchorBoard.jsx';
+import Greenhouse from './Greenhouse.jsx';
 
 /**
  * @typedef {Object} Task
@@ -447,6 +448,7 @@ function TaskDialog({ task, now, onClose, onSave }) {
 export default function App() {
   const [savedTasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
   const [savedAnchors, setAnchors] = useLocalStorage('vibetracker.anchors', EMPTY_ANCHORS);
+  const [plant, setPlant] = useLocalStorage('vibetracker.greenhousePlant', 'monstera');
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useNotice();
   const [, setClock] = useState(Date.now);
@@ -519,6 +521,14 @@ export default function App() {
 
       <div className="relative mx-auto max-w-[1680px] px-4 pb-8 pt-7 sm:px-7 sm:pb-20 sm:pt-9">
         <DesktopPlant species="pothos" className="pointer-events-none absolute right-8 top-0 z-10 hidden h-[72px] w-24 md:block" />
+        <Greenhouse
+          tasks={tasks}
+          now={now}
+          plant={plant}
+          onPlantChange={setPlant}
+          onUpdate={(id, changes) => setTasks((current) => current.map((task) => task?.id === id ? { ...task, ...changes } : task))}
+          onDelete={(id) => setTasks((current) => current.filter((task) => task?.id !== id))}
+        />
         <AnchorBoard anchors={anchors} onSave={saveAnchor} />
         <main
           id="task-board"
