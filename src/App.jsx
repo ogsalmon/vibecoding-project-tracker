@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DesktopPlant, PixelIcon } from './DesktopArt.jsx';
 import { getDeadline } from './deadline.js';
+import { formatTaskContext } from './taskContext.js';
 
 /**
  * @typedef {Object} Task
@@ -146,7 +147,7 @@ function AssigneeAvatar({ name }) {
   );
 }
 
-function TaskCard({ task, now, onEdit, onHandoff }) {
+function TaskCard({ task, now, onEdit, onHandoff, onCopy }) {
   const deadline = getDeadline(task, now);
   const { icon, tone, card } = DEADLINE_STYLES[deadline.state];
 
@@ -197,11 +198,12 @@ function TaskCard({ task, now, onEdit, onHandoff }) {
           <option key={name}>{name}</option>
         ))}
       </select>
+      <CopyContextButton onClick={() => onCopy(task)} className="relative z-10 mt-2" />
     </li>
   );
 }
 
-function BoardColumn({ stage, tasks, now, onEdit, onHandoff }) {
+function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
   return (
     <section
       aria-labelledby={`stage-${stage.id}`}
@@ -216,7 +218,9 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff }) {
       </div>
       {tasks.length > 0 ? (
         <ul className="grid gap-3 p-2.5 xl:p-3">
-          {tasks.map((task) => <TaskCard key={task.id} task={task} now={now} onEdit={onEdit} onHandoff={onHandoff} />)}
+          {tasks.map((task) => (
+            <TaskCard key={task.id} task={task} now={now} onEdit={onEdit} onHandoff={onHandoff} onCopy={onCopy} />
+          ))}
         </ul>
       ) : (
         <p className="m-2.5 border border-dashed border-[#476e7e] p-3 text-sm text-[#b5cbd6]">
@@ -230,6 +234,53 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff }) {
 const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary';
 const PRIMARY_BUTTON = `border border-[#ddf3e1] border-b-[#5a826d] border-r-[#5a826d] bg-action-primary px-3 py-1.5 font-mono text-xs font-medium text-surface-page hover:bg-[#d6f1db] ${FOCUS_RING}`;
 const FIELD = `w-full min-w-0 border border-[#638999] bg-[#0b1924] px-2.5 py-2 text-sm text-text-primary ${FOCUS_RING}`;
+
+function CopyContextButton({ onClick, className = '' }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 border border-[#638999] bg-[#0b1924] px-2 py-1.5 font-mono text-xs font-medium text-botanical-aqua hover:bg-[#244753] ${FOCUS_RING} ${className}`}
+    >
+      <PixelIcon name="copy" className="size-3.5 shrink-0" />
+      Copy Context
+    </button>
+  );
+}
+
+function useNotice() {
+  const [notice, setNotice] = useState(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), notice.error ? 6000 : 3000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  return [notice, setNotice];
+}
+
+function Toast({ notice, className }) {
+  return (
+    <div role="status" aria-atomic="true" className={className}>
+      {notice && (
+        <p className={`flex items-center gap-2 border border-[#709aaa] bg-[#142b39] px-4 py-2.5 font-mono text-sm shadow-[3px_3px_0_#030a13] ${notice.error ? 'text-due-overdue' : 'text-action-primary'}`}>
+          <PixelIcon name={notice.error ? 'warning' : 'done'} className="size-4 shrink-0" />
+          {notice.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+async function copyTaskContext(task, setNotice) {
+  try {
+    await navigator.clipboard.writeText(formatTaskContext(task));
+    setNotice({ message: 'Context copied to clipboard.' });
+  } catch {
+    setNotice({ message: 'Could not copy context. Check your browser’s clipboard permissions and try again.', error: true });
+  }
+}
 
 const CONTEXT_TEMPLATE = '## Background\n\n## Constraints\n\n## Tried so far\n\n## Pick up\n';
 const CONTEXT_TOOLS = ['Claude', 'ChatGPT', 'Cursor', 'Lovable', 'Replit', 'Other'];
@@ -257,11 +308,18 @@ function ContextTimestamp({ timestamp, now }) {
 function TaskDialog({ task, now, onClose, onSave }) {
   const dialog = useRef(null);
   const [type, setType] = useState(task?.type ?? 'feature');
+  const [copyNotice, setCopyNotice] = useNotice();
 
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
   }, []);
+
+  function copyDraft(event) {
+    const form = event.currentTarget.form;
+    const fields = Object.fromEntries(new FormData(form));
+    copyTaskContext({ ...fields, context: form.elements.context.value }, setCopyNotice);
+  }
 
   function submit(event) {
     event.preventDefault();
@@ -366,7 +424,9 @@ function TaskDialog({ task, now, onClose, onSave }) {
             </select>
           </label>
         </fieldset>
-        <div className="flex justify-end gap-3">
+        <Toast notice={copyNotice} />
+        <div className="flex flex-wrap justify-end gap-3">
+          <CopyContextButton onClick={copyDraft} className="mr-auto" />
           <button type="button" onClick={() => dialog.current.close()} className={`border border-[#638999] px-3 py-1.5 font-mono text-xs ${FOCUS_RING}`}>Cancel</button>
           <button type="submit" className={PRIMARY_BUTTON}>Save task</button>
         </div>
@@ -378,7 +438,7 @@ function TaskDialog({ task, now, onClose, onSave }) {
 export default function App() {
   const [savedTasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
   const [editor, setEditor] = useState(null);
-  const [handoffNotice, setHandoffNotice] = useState(null);
+  const [notice, setNotice] = useNotice();
   const [, setClock] = useState(Date.now);
   const now = new Date();
   const tasks = Array.isArray(savedTasks) ? savedTasks : [];
@@ -393,17 +453,11 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!handoffNotice) return;
-    const timeout = window.setTimeout(() => setHandoffNotice(null), 3000);
-    return () => window.clearTimeout(timeout);
-  }, [handoffNotice]);
-
   function handOffTask(task, assignee) {
     if (!TEAM.includes(assignee) || task.assignee === assignee) return;
 
     setTasks((current) => current.map((item) => item?.id === task.id ? { ...item, assignee } : item));
-    setHandoffNotice({ assignee });
+    setNotice({ message: `Task handed off to ${assignee}.` });
   }
 
   function saveTask(task) {
@@ -414,7 +468,7 @@ export default function App() {
         : [...list, task];
     });
     if (editor.task && editor.task.assignee !== task.assignee) {
-      setHandoffNotice({ assignee: task.assignee });
+      setNotice({ message: `Task handed off to ${task.assignee}.` });
     }
   }
 
@@ -476,6 +530,7 @@ export default function App() {
                 now={now}
                 onEdit={(task) => setEditor({ task })}
                 onHandoff={handOffTask}
+                onCopy={(task) => copyTaskContext(task, setNotice)}
               />
             ))}
           </div>
@@ -496,14 +551,7 @@ export default function App() {
         </main>
       </div>
       {editor && <TaskDialog task={editor.task} now={now} onSave={saveTask} onClose={() => setEditor(null)} />}
-      <div role="status" aria-atomic="true" className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-end">
-        {handoffNotice && (
-          <p className="flex items-center gap-2 border border-[#709aaa] bg-[#142b39] px-4 py-2.5 font-mono text-sm text-action-primary shadow-[3px_3px_0_#030a13]">
-            <PixelIcon name="done" className="size-4 shrink-0" />
-            Task handed off to {handoffNotice.assignee}.
-          </p>
-        )}
-      </div>
+      <Toast notice={notice} className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-end" />
     </div>
   );
 }
