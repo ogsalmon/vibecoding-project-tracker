@@ -101,3 +101,6 @@ Once M9 (`context`) is done, keep the Context field of each real task up to date
 ---
 
 *UXDM Hackathon 2026 · Prof. Dr. Ignacio Alvarez*
+
+## Hackathon
+Project initialized and ready for development.
