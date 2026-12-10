@@ -1,114 +1,119 @@
-# Vibecoding Project Tracker — Design
+# Flowstate — Design
 
-**Status:** Hackathon starter design doc · fill in the **`<TODO>`** sections before you tag `design-done`.
+**Status:** Milestone 3 design system complete.
 
-**Why this file exists.** This tracker is your tool. It should look like *your* tool — not a generic Kanban with default Tailwind blue. Twenty minutes of design decisions here will be visible on every screen for as long as you use this tracker.
-
-**Who owns this.** You. Fill it in right after (or alongside) the PRD review in M2. Before you start M4 (`data-model`), this file should be filled in and the colors should already be in `tailwind.config.js`.
+**Owner:** Olivia Dölling
 
 ---
 
 ## 1. Mood / vibe
 
-One sentence that captures the feeling the tracker should leave you with.
+Flowstate feels like a magical operating system for creative developers, where gothic editorial typography and celestial geometry frame a crisp 1990s desktop.
 
-`<TODO>`
+Visual references from the supplied mood board:
 
-Two or three references that capture the vibe (links to dribbble shots, screenshots of apps you admire, Pinterest boards — anything visual):
+- **Magic editorial poster.** Lilac typography, orbital diagrams, and thin geometric frames inform the masthead.
+- **Pixel witch desktop.** Square window frames, celestial ornaments, and pixel art inform the panel chrome.
+- **Green CRT editorial grid.** Phosphor lime and monospaced readouts inform primary actions and task metadata.
 
-- `<TODO>`
-- `<TODO>`
-- `<TODO>`
-
-Anti-references — what we are explicitly **not** trying to look like:
-
-- `<TODO>`
+Anti-references include rounded SaaS cards, glassmorphism, and gradient-heavy dashboards.
 
 ## 2. Color palette
 
-These are the colors the build milestones will reference. Once chosen, paste the hex values into `tailwind.config.js` so you and your AI teammates can use Tailwind utility classes (e.g. `bg-brand-primary`, `border-due-warning`).
+Use these Tailwind tokens for the dark interface, such as `bg-surface-page` and `border-due-warning`.
 
 ### Brand
 
 | Token | Hex | Where it shows up |
 |---|---|---|
-| `brand-primary` | `<TODO>` | Header, "+" button, focus rings |
-| `brand-accent` | `<TODO>` | Highlights, hover states, links |
-| `surface-page` | `<TODO>` | Page background |
-| `surface-card` | `<TODO>` | Card background |
-| `text-primary` | `<TODO>` | Body text |
-| `text-muted` | `<TODO>` | Captions, dates, counts |
+| `brand-primary` | `#DFC7EB` | Flowstate wordmark and editorial accents |
+| `action-primary` | `#C5F58B` | Primary button fills and keyboard focus outlines |
+| `brand-accent` | `#A891CE` | Links, secondary control outlines, and hover accents |
+| `surface-page` | `#0D0B13` | Desktop background and text on lime buttons |
+| `surface-card` | `#191523` | Task cards and panel interiors |
+| `surface-elevated` | `#282136` | Window title bars and dialogs |
+| `text-primary` | `#F3EDF7` | Task titles, body text, and labels |
+| `text-muted` | `#B5A9C6` | Captions, dates, and counts |
+| `border-frame` | `#665675` | Decorative panel frames and dividers |
 
 ### Task type (M6 `tag-style`)
 
 | Token | Hex | When used |
 |---|---|---|
-| `type-feature` | `<TODO>` | Cards tagged `feature` (accent stripe + icon) |
-| `type-bug` | `<TODO>` | Cards tagged `bug` (accent stripe + icon) |
+| `type-feature` | `#C5F58B` | Feature label, sparkles icon, and accent stripe |
+| `type-bug` | `#F59ACB` | Bug label, bug icon, and accent stripe |
+
+The starter keys `feature` and `bug` remain aliases for `type-feature` and `type-bug`.
 
 ### Due-date states (M8 `due-tint`)
 
 | Token | Hex | When used |
 |---|---|---|
-| `due-safe` | `<TODO>` | More than 2 days out |
-| `due-warning` | `<TODO>` | Less than 24 hours |
-| `due-overdue` | `<TODO>` | Past due |
-| `due-neutral` | `<TODO>` | Done (overrides date) |
+| `due-safe` | `#91D5D0` | Calm label and clock icon for dates more than 2 days out |
+| `due-warning` | `#F5CE80` | Due soon label and alert icon for dates less than 24 hours away |
+| `due-overdue` | `#FF879C` | Overdue label and alert octagon icon for past-due tasks |
+| `due-neutral` | `#A5A0B1` | Done label and check icon, overriding date tint |
+
+Use standard date styling between the calm and warning thresholds. Tasks without a due date have no due-date tint.
 
 ## 3. Typography
 
 | Role | Font | Why |
 |---|---|---|
-| Heading | `<TODO>` | `<TODO one sentence>` |
-| Body | `<TODO>` | `<TODO one sentence>` |
-| Monospace (tags, badges, code) | `<TODO>` | `<TODO one sentence>` |
-
-Suggested sizes (override only if the design demands it):
+| Display and branding (`font-display`) | Cinzel | Gives the wordmark and display headings an engraved editorial character. |
+| Body (`font-sans`) | Space Grotesk | Keeps task titles, form labels, and descriptions readable. |
+| Monospace (`font-mono`) | IBM Plex Mono | Gives dates, badges, and code a terminal rhythm. |
+| Optional decoration (`font-pixel`) | VT323 | Adds a pixel-terminal accent to decorative graphics. |
 
 - Page title: 24 px / semibold
-- Section header: 16 px / semibold uppercase
-- Card title: 14 px / medium
-- Body: 14 px / regular
-- Caption: 12 px / regular muted
+- Section headers: 16 px / semibold
+- Card titles: 14 px / medium
+- Body: 14 px / regular with 1.5 line height
+- Captions: 12 px / regular muted
 
 ## 4. Component principles
 
-One short sentence per element. These set the tone for the build phase. The modal and the anchor board should both feel like they came from this doc, whichever AI teammate generated them.
+- **Board:** Put the Anchor Board above four equal-width Kanban columns titled **To Do**, **In Progress**, **Review**, and **Done**, in that order.
+- **Anchor Board:** Group Presentation, Demo, Report, and Documentation in one outlined retro window with a title bar.
+- **Cards:** Use square corners, thin outlines, 16 px padding, and a type label with an icon and accent stripe. Put the task title first, with assignee and due date below.
+- **Buttons:** Use a solid lime fill with dark text for primary actions and an outlined treatment for secondary actions.
+- **Modal:** Use a centered, square-cornered window with an elevated title bar, a hard offset shadow, and an opaque surface. Keep keyboard focus inside while open and return it to the trigger on close.
+- **Empty states:** Use a dashed frame, readable muted text, and a clear next action where applicable.
+- **Drag affordance (if used):** Keep a labeled status control available for keyboard and pointer users.
+- **Decoration:** Keep moons, occult geometry, subtle dithering, and static CRT details in gutters, frames, or standalone artwork. Keep task content and controls on clean, solid surfaces.
 
-- **Cards:** `<TODO>` (e.g. "Light, almost weightless; the only weight is from a 1px border, no shadow except on hover.")
-- **Buttons:** `<TODO>` (e.g. "Solid fill, no gradient, generous padding, rounded-md.")
-- **Modal:** `<TODO>` (e.g. "Centered, max-width-md, slate-900 backdrop at 50% opacity.")
-- **Empty states:** `<TODO>` (e.g. "Dashed border, muted text, never sad.")
-- **Drag affordance (if used):** `<TODO>` (e.g. "None — we use a status dropdown.")
+Use visible text and icons for task types and due-date states. Use a 2 px lime `focus-visible` outline with a dark gap around lime-filled controls. Treat the frame color as decorative and use the secondary accent where a control boundary must be visible. Pair normal text with backgrounds at 4.5:1 or higher, and keep essential control outlines and state indicators at 3:1 or higher. Disable the toast fade when `prefers-reduced-motion` is set. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 ## 5. Voice / microcopy
 
-Three lines of microcopy that capture the tone of the product. Keep it short — these are the words a stressed user reads at 11pm.
+Use familiar action labels and give confirmations a light touch of magic.
 
 | Where | Text |
 |---|---|
-| "+" button label | `<TODO>` (e.g. "+ Task" or "Add task" or "New") |
-| Empty column placeholder | `<TODO>` (e.g. "Nothing here yet — keep going.") |
-| Toast after "Copy as Prompt Context" | `<TODO>` (e.g. "Copied. Now paste it into the AI.") |
-| Confirm-delete message | `<TODO>` (e.g. "Delete this task? You can't undo.") |
-| Handoff toast (M7 `task-owner`) | `<TODO>` (e.g. "Handed off to {name}. They've got it.") |
+| Board greeting | Welcome back, creator. |
+| Add button | + Add task |
+| Empty column | Every creation starts with an idea. |
+| Save button | Save task |
+| Save toast | Spell saved. |
+| Copy button | Copy as Prompt Context |
+| Copy toast | Magic copied to clipboard. |
+| Confirm-delete | Delete this task? This action is permanent. |
+| Handoff toast (M7 `task-owner`) | New familiar assigned. |
+| Task moved to Done | Another spell complete. |
+| Optional decorative desktop motto | Focus. Plan. Manifest. Repeat. |
 
 ## 6. Logo / wordmark
 
-The tracker probably doesn't need a logo, but it does need a name and a wordmark style.
-
-- **Product name:** `<TODO>` (match PRD §11 project identity)
-- **Wordmark style:** `<TODO>` (e.g. "Just the name in the heading font, brand-primary color, no icon.")
+- **Product name:** Flowstate
+- **Tagline:** From first prompt to final product.
+- **Wordmark style:** Set Flowstate in semibold Cinzel using `brand-primary`, with an optional four-point star beside it.
 
 ## 7. Out of scope (this hackathon)
 
-To keep design tight, the following are explicitly not part of `design-done`:
-
-- A dark mode toggle. Pick one mode and ship it.
-- Multiple themes. One brand, applied consistently.
-- Animations beyond a 200 ms fade on toast notifications.
-- A custom icon set. Use [Lucide icons](https://lucide.dev) via Tailwind classes if you need any.
+- Theme switching and additional themes.
+- Motion beyond an optional toast fade of up to 200 ms.
+- Custom icon sets. Use Lucide for functional icons and reserve pixel art for decoration.
 
 ---
 
-*DESIGN.md version: hackathon-starter v1*
+*DESIGN.md version: Flowstate Milestone 3*
