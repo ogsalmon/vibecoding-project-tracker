@@ -25,6 +25,12 @@ export const STAGES = [
 
 export const TEAM = ['Olivia Dölling', 'Codex', 'Claude'];
 
+const ASSIGNEE_AVATARS = {
+  [TEAM[0]]: { initials: 'OD', tone: 'bg-action-primary' },
+  [TEAM[1]]: { initials: 'CX', tone: 'bg-[#c5e1fb]' },
+  [TEAM[2]]: { initials: 'CL', tone: 'bg-brand-primary' },
+};
+
 /** @type {Task[]} */
 const SAMPLE_TASKS = [
   {
@@ -119,7 +125,19 @@ function TypeBadge({ type }) {
   );
 }
 
-function TaskCard({ task, onEdit }) {
+function AssigneeAvatar({ name }) {
+  const { initials, tone } = Object.hasOwn(ASSIGNEE_AVATARS, name)
+    ? ASSIGNEE_AVATARS[name]
+    : { initials: '?', tone: 'bg-text-muted' };
+
+  return (
+    <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center border border-white/60 border-b-black/30 border-r-black/30 font-mono text-xs font-medium text-surface-page ${tone}`}>
+      {initials}
+    </span>
+  );
+}
+
+function TaskCard({ task, onEdit, onHandoff }) {
   return (
     <li className="min-w-0 break-words border border-[#426273] border-b-[#172b39] border-r-[#172b39] bg-[#132630] p-3.5 shadow-[2px_2px_0_#07121b] xl:p-4">
       <h4 className="text-base font-semibold leading-snug text-text-primary">
@@ -132,9 +150,12 @@ function TaskCard({ task, onEdit }) {
         <p className="mt-2 text-sm leading-relaxed text-[#b5cbd6]">{task.description}</p>
       )}
       <dl className="mt-4 grid gap-2 border-t border-[#3b5866] pt-3 font-mono text-xs">
-        <div className="flex flex-wrap gap-x-2 gap-y-1">
-          <dt className="text-[#b5cbd6]">Assignee</dt>
-          <dd className="text-action-primary">{task.assignee}</dd>
+        <div>
+          <dt className="sr-only">Assignee</dt>
+          <dd className="flex items-center gap-2 font-sans text-sm font-semibold text-text-primary">
+            <AssigneeAvatar name={task.assignee} />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{task.assignee}</span>
+          </dd>
         </div>
         {task.dueDate && (
           <div className="flex flex-wrap gap-x-2 gap-y-1">
@@ -143,11 +164,22 @@ function TaskCard({ task, onEdit }) {
           </div>
         )}
       </dl>
+      <select
+        aria-label={`Hand off to… (${task.title})`}
+        value=""
+        onChange={(event) => onHandoff(task, event.target.value)}
+        className={`${FIELD} mt-3 font-mono`}
+      >
+        <option value="" disabled>Hand off to…</option>
+        {TEAM.filter((name) => name !== task.assignee).map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
     </li>
   );
 }
 
-function BoardColumn({ stage, tasks, onEdit }) {
+function BoardColumn({ stage, tasks, onEdit, onHandoff }) {
   return (
     <section
       aria-labelledby={`stage-${stage.id}`}
@@ -162,7 +194,7 @@ function BoardColumn({ stage, tasks, onEdit }) {
       </div>
       {tasks.length > 0 ? (
         <ul className="grid gap-3 p-2.5 xl:p-3">
-          {tasks.map((task) => <TaskCard key={task.id} task={task} onEdit={onEdit} />)}
+          {tasks.map((task) => <TaskCard key={task.id} task={task} onEdit={onEdit} onHandoff={onHandoff} />)}
         </ul>
       ) : (
         <p className="m-2.5 border border-dashed border-[#476e7e] p-3 text-sm text-[#b5cbd6]">
@@ -269,7 +301,21 @@ function TaskDialog({ task, onClose, onSave }) {
 export default function App() {
   const [savedTasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
   const [editor, setEditor] = useState(null);
+  const [handoffNotice, setHandoffNotice] = useState(null);
   const tasks = Array.isArray(savedTasks) ? savedTasks : [];
+
+  useEffect(() => {
+    if (!handoffNotice) return;
+    const timeout = window.setTimeout(() => setHandoffNotice(null), 3000);
+    return () => window.clearTimeout(timeout);
+  }, [handoffNotice]);
+
+  function handOffTask(task, assignee) {
+    if (!TEAM.includes(assignee) || task.assignee === assignee) return;
+
+    setTasks((current) => current.map((item) => item?.id === task.id ? { ...item, assignee } : item));
+    setHandoffNotice({ assignee });
+  }
 
   function saveTask(task) {
     setTasks((current) => {
@@ -278,6 +324,9 @@ export default function App() {
         ? list.map((item) => item?.id === task.id ? task : item)
         : [...list, task];
     });
+    if (editor.task && editor.task.assignee !== task.assignee) {
+      setHandoffNotice({ assignee: task.assignee });
+    }
   }
 
   return (
@@ -331,7 +380,13 @@ export default function App() {
 
           <div className="grid flex-1 grid-cols-1 gap-2.5 bg-[#142b39] p-2.5 sm:grid-cols-2 md:grid-cols-4 lg:gap-3.5 lg:p-3.5">
             {STAGES.map((stage) => (
-              <BoardColumn key={stage.id} stage={stage} tasks={tasks.filter((task) => task?.status === stage.id)} onEdit={(task) => setEditor({ task })} />
+              <BoardColumn
+                key={stage.id}
+                stage={stage}
+                tasks={tasks.filter((task) => task?.status === stage.id)}
+                onEdit={(task) => setEditor({ task })}
+                onHandoff={handOffTask}
+              />
             ))}
           </div>
 
@@ -343,6 +398,14 @@ export default function App() {
         </main>
       </div>
       {editor && <TaskDialog task={editor.task} onSave={saveTask} onClose={() => setEditor(null)} />}
+      <div role="status" aria-atomic="true" className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-end">
+        {handoffNotice && (
+          <p className="flex items-center gap-2 border border-[#709aaa] bg-[#142b39] px-4 py-2.5 font-mono text-sm text-action-primary shadow-[3px_3px_0_#030a13]">
+            <PixelIcon name="done" className="size-4 shrink-0" />
+            Task handed off to {handoffNotice.assignee}.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
