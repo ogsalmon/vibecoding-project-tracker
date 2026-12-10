@@ -1,6 +1,6 @@
 # Vibecoding Project Tracker — PRD
 
-**Status:** Hackathon starter PRD · review and fill in the **`<TODO>`** sections before you tag `prd-done`.
+**Status:** Milestone 2 PRD review complete.
 
 ---
 
@@ -91,14 +91,13 @@ Four columns, in this order, with these exact labels in the UI:
 
 ## 8. Team (you + your AI teammates)
 
-You build this tracker on your own, but you don't vibecode alone: the AI tools you work with are your teammates. List yourself and the AI teammates you actually plan to hand tasks to (two or three is plenty). Fill these in before tagging `prd-done`:
-
 | Slot | Name | Role |
 |---|---|---|
-| You | `<TODO your name>` | GitHub handle: `<TODO>` |
-| AI teammate 1 | `<TODO e.g. Claude>` | `<TODO what you hand it, e.g. "scaffolding and refactors">` |
-| AI teammate 2 | `<TODO e.g. Cursor>` | `<TODO>` |
-| AI teammate 3 (optional) | `<TODO>` | `<TODO>` |
+| You | Olivia Dölling | GitHub handle: `ogsalmon` |
+| AI teammate | Codex | AI coding assistant |
+| AI teammate | Claude | AI coding assistant |
+
+Confirmed assignees are Olivia Dölling, Codex, and Claude.
 
 These names become the **only** allowed values for `Task.assignee`. No auth, just a dropdown. Copy the same names into the `TEAM` constant in `src/App.jsx`.
 
@@ -106,19 +105,19 @@ These names become the **only** allowed values for `Task.assignee`. No auth, jus
 
 ## 9. Build order
 
-You own every milestone. Work through them in this order. The last column is optional: note which AI teammate you plan to lean on for each one.
+You own every milestone. Work through them in this order. AI leads are optional and have yet to be assigned.
 
 | # | Tag | Title | Lead AI teammate (optional) |
 |---|---|---|---|
 | 3 | `design-done` | Design system + voice (DESIGN.md) | none: design taste is yours |
-| 4 | `data-model` | Task model + board view | `<TODO>` |
-| 5 | `crud-modal` | Add / edit / delete modal | `<TODO>` |
-| 6 | `tag-style` | Feature / bug colors | `<TODO>` |
-| 7 | `task-owner` | Owner indicator + handoff (you or an AI teammate) | `<TODO>` |
-| 8 | `due-tint` | Due-date color tinting | `<TODO>` |
-| 9 | `context` | Context field on the task modal | `<TODO>` |
-| 10 | `copy-prompt` | "Copy as Prompt Context" button | `<TODO>` |
-| 11 | `project-deliverables` | Deliverable Anchor Board | `<TODO>` |
+| 4 | `data-model` | Task model + board view | — |
+| 5 | `crud-modal` | Add / edit / delete modal | — |
+| 6 | `tag-style` | Feature / bug colors | — |
+| 7 | `task-owner` | Owner indicator + handoff (you or an AI teammate) | — |
+| 8 | `due-tint` | Due-date color tinting | — |
+| 9 | `task-context` | Context field on the task modal | — |
+| 10 | `copy-context` | "Copy as Prompt Context" button | — |
+| 11 | `project-deliverables` | Deliverable Anchor Board | — |
 | 12 | `secret-sauce` | The one thing that makes it yours | none: the idea is yours |
 | 13 | `pitch-ready` | Demo + pitch rehearsal | none: your own voice |
 
@@ -141,11 +140,9 @@ Keep the Context field of each real task up to date as you work. By the end of t
 
 ## 11. Project identity
 
-Fill in:
-
-- **Tracker name:** `<TODO>`
-- **Tagline (one sentence):** `<TODO>`
-- **Tracker URL after deploy:** `<TODO>` (Vercel will give it to you)
+- **Tracker name:** Flowstate
+- **Tagline:** From first prompt to final product.
+- **Tracker URL:** Available after Vercel deployment.
 
 ## 12. Out of scope (do not build)
 
