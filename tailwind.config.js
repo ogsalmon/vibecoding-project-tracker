@@ -1,5 +1,5 @@
-const feature = '#C5F58B';
-const bug = '#F59ACB';
+const feature = '#BFE7C6';
+const bug = '#F3A2C8';
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -9,21 +9,23 @@ export default {
       colors: {
         feature,
         bug,
-        'brand-primary': '#DFC7EB',
-        'action-primary': '#C5F58B',
-        'brand-accent': '#A891CE',
+        'brand-primary': '#D8C6F0',
+        'action-primary': feature,
+        'brand-accent': '#A58BCB',
+        'botanical-sage': '#8DAFA3',
+        'botanical-aqua': '#8ED8D1',
         'surface-page': '#0D0B13',
         'surface-card': '#191523',
         'surface-elevated': '#282136',
         'text-primary': '#F3EDF7',
-        'text-muted': '#B5A9C6',
+        'text-muted': '#B8B0C8',
         'border-frame': '#665675',
         'type-feature': feature,
         'type-bug': bug,
-        'due-safe': '#91D5D0',
-        'due-warning': '#F5CE80',
-        'due-overdue': '#FF879C',
-        'due-neutral': '#A5A0B1',
+        'due-safe': '#8ED8D1',
+        'due-warning': '#F2D28B',
+        'due-overdue': '#FF8EA3',
+        'due-neutral': '#9FA3B2',
       },
       fontFamily: {
         display: ['Cinzel', 'Georgia', 'serif'],

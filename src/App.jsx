@@ -1,25 +1,5 @@
-import { useState, useEffect } from 'react';
-
-/**
- * Vibecoding Project Tracker — starter scaffold.
- *
- * This file is intentionally almost empty. The boilerplate (Vite, React,
- * Tailwind) is configured for you, plus a few shared constants and a
- * localStorage helper. Everything visible on screen, you build.
- *
- * Where to start (build sequence in Phase 3):
- *   - M4  data-model    : render the four columns and the task cards below.
- *   - M5  crud-modal    : add the "+" button modal and the edit-on-click modal.
- *   - M6  tag-style     : feature vs. bug color coding (uses DESIGN.md §2 colors).
- *   - M7  task-owner    : assignee badge (you or an AI teammate) + "Hand off to..." dropdown.
- *   - M8  due-tint      : color cards by due date (uses DESIGN.md §2 due-state colors).
- *   - M9  context       : a curated Context briefing field on the modal.
- *   - M10 copy-prompt   : a "Copy as Prompt Context" button that serializes the task + context.
- *   - M11 project-deliverables : the Anchor Board above the Kanban.
- *   - M12 secret-sauce  : the one open-ended thing that makes your tracker yours.
- *
- * Search the file for `TODO M<n>` to find the right hook for each milestone.
- */
+import { useEffect, useRef, useState } from 'react';
+import { DesktopPlant, PixelIcon } from './DesktopArt.jsx';
 
 /**
  * @typedef {Object} Task
@@ -29,89 +9,213 @@ import { useState, useEffect } from 'react';
  * @property {'feature'|'bug'} type
  * @property {'todo'|'in-progress'|'review'|'done'} status
  * @property {string} assignee
- * @property {string|null} dueDate     ISO 'YYYY-MM-DD'
- * @property {string} createdDate      ISO 'YYYY-MM-DD'
+ * @property {string|null} dueDate ISO 'YYYY-MM-DD'
+ * @property {string} createdDate ISO 'YYYY-MM-DD'
+ * @property {string} [context] Added in M9
+ * @property {string|null} [contextTool] Added in M9
+ * @property {string|null} [contextUpdatedAt] Added in M9
  */
 
-// The four columns of the board, in render order.
-// Use these IDs everywhere — do not invent new ones.
 export const STAGES = [
-  { id: 'todo',        label: 'To Do' },
+  { id: 'todo', label: 'To Do' },
   { id: 'in-progress', label: 'In Progress' },
-  { id: 'review',      label: 'Review' },
-  { id: 'done',        label: 'Done' },
+  { id: 'review', label: 'Review' },
+  { id: 'done', label: 'Done' },
 ];
 
-// Replace these placeholders with your name and your AI teammates from PRD §8 before M4.
-// They become the only valid values for `Task.assignee`.
-export const TEAM = ['Your name', 'AI teammate 1', 'AI teammate 2'];
+export const TEAM = ['Olivia Dölling', 'Codex', 'Claude'];
 
-/**
- * A tiny localStorage hook — survives reloads, no library needed.
- *
- * Usage:
- *   const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', []);
- */
+/** @type {Task[]} */
+const SAMPLE_TASKS = [
+  {
+    id: '65d6d4bb-6c47-43d2-8e98-5f5ece4919bd',
+    title: 'Outline the pitch demo',
+    description: 'Map the demo from opening the board to resuming work in an AI chat.',
+    type: 'feature',
+    status: 'todo',
+    assignee: TEAM[0],
+    dueDate: null,
+    createdDate: '2026-12-10',
+  },
+  {
+    id: 'ce64247b-85c6-40cf-8ae6-5353bdeae1a7',
+    title: 'Build the task editor',
+    description: 'Create a keyboard-friendly form for task details.',
+    type: 'feature',
+    status: 'in-progress',
+    assignee: TEAM[1],
+    dueDate: '2026-12-14',
+    createdDate: '2026-12-10',
+  },
+  {
+    id: '8e07526e-0e61-4542-a490-fea1fdb1a4fe',
+    title: 'Verify long task titles wrap',
+    description: 'Check that long titles stay inside their cards at desktop widths.',
+    type: 'bug',
+    status: 'review',
+    assignee: TEAM[2],
+    dueDate: '2026-12-12',
+    createdDate: '2026-12-09',
+  },
+  {
+    id: '00ce6386-a8ef-4e16-a1c3-b77902d91af4',
+    title: 'Define the Flowstate palette',
+    description: 'Add the lavender, dusty pink, and acid-green design tokens.',
+    type: 'feature',
+    status: 'done',
+    assignee: TEAM[0],
+    dueDate: null,
+    createdDate: '2026-12-08',
+  },
+];
+
 export function useLocalStorage(key, initialValue) {
   const [value, setValue] = useState(() => {
     try {
       const raw = window.localStorage.getItem(key);
-      return raw != null ? JSON.parse(raw) : initialValue;
+      return raw === null ? initialValue : JSON.parse(raw);
     } catch {
       return initialValue;
     }
   });
+  const lastValue = useRef(value);
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(key, JSON.stringify(value));
+      // Only seed an absent key. Loading the board must never rewrite saved data.
+      if (value !== lastValue.current || window.localStorage.getItem(key) === null) {
+        window.localStorage.setItem(key, JSON.stringify(value));
+        lastValue.current = value;
+      }
     } catch {
-      /* quota or private-mode error — silently ignore for hackathon */
+      // Keep the board usable when storage is unavailable or full.
     }
   }, [key, value]);
 
   return [value, setValue];
 }
 
+const STAGE_STYLES = {
+  todo: 'bg-[#203c50] text-[#c5e1fb]',
+  'in-progress': 'bg-[#195153] text-[#b6f1e7]',
+  review: 'bg-[#323d63] text-[#e1dbff]',
+  done: 'bg-[#244c46] text-[#c6f3d9]',
+};
+
+function TaskCard({ task }) {
+  return (
+    <li className="min-w-0 break-words border border-[#426273] border-b-[#172b39] border-r-[#172b39] bg-[#132630] p-3.5 shadow-[2px_2px_0_#07121b] xl:p-4">
+      <h4 className="text-base font-semibold leading-snug text-text-primary">{task.title}</h4>
+      {task.description && (
+        <p className="mt-2 text-sm leading-relaxed text-[#b5cbd6]">{task.description}</p>
+      )}
+      <dl className="mt-4 grid gap-2 border-t border-[#3b5866] pt-3 font-mono text-xs">
+        <div className="flex flex-wrap gap-x-2 gap-y-1">
+          <dt className="text-[#b5cbd6]">Assignee</dt>
+          <dd className="text-action-primary">{task.assignee}</dd>
+        </div>
+        {task.dueDate && (
+          <div className="flex flex-wrap gap-x-2 gap-y-1">
+            <dt className="text-[#b5cbd6]">Due</dt>
+            <dd><time dateTime={task.dueDate}>{task.dueDate}</time></dd>
+          </div>
+        )}
+      </dl>
+    </li>
+  );
+}
+
+function BoardColumn({ stage, tasks }) {
+  return (
+    <section
+      aria-labelledby={`stage-${stage.id}`}
+      className="min-w-0 border border-[#476e7e] border-b-[#09141e] border-r-[#09141e] bg-[#0b1924] shadow-[inset_1px_1px_0_#080f17,2px_2px_0_#080f17]"
+    >
+      <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-[#638999] px-2.5 py-2 shadow-[inset_0_1px_0_#ffffff26,inset_0_-2px_0_#020c1855] lg:px-3 ${STAGE_STYLES[stage.id]}`}>
+        <PixelIcon name={stage.id} className="size-4 shrink-0" />
+        <h3 id={`stage-${stage.id}`} className="min-w-0 break-words font-mono text-sm font-medium">{stage.label}</h3>
+        <span className="ml-auto border border-[#547887] bg-[#0b1924] px-1.5 font-mono text-xs text-[#dcf1f2]" aria-label={`${tasks.length} tasks`}>
+          {String(tasks.length).padStart(2, '0')}
+        </span>
+      </div>
+      {tasks.length > 0 ? (
+        <ul className="grid gap-3 p-2.5 xl:p-3">
+          {tasks.map((task) => <TaskCard key={task.id} task={task} />)}
+        </ul>
+      ) : (
+        <p className="m-2.5 border border-dashed border-[#476e7e] p-3 text-sm text-[#b5cbd6]">
+          Every creation starts with an idea.
+        </p>
+      )}
+    </section>
+  );
+}
+
+const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary';
+
 export default function App() {
-  // TODO M4 data-model:
-  //   const [tasks, setTasks] = useLocalStorage('vibetracker.tasks', [/* 3-4 seed tasks */]);
-  //
-  // TODO M5 crud-modal:
-  //   const [editing, setEditing] = useState(null);
-  //
-  // TODO M11 project-deliverables:
-  //   const [anchors, setAnchors] = useLocalStorage('vibetracker.anchors', [...]);
+  const [savedTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
+  const tasks = Array.isArray(savedTasks) ? savedTasks : [];
 
   return (
-    <div className="min-h-screen p-6">
-      <header className="mb-6 flex items-end justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Vibecoding Project Tracker
-          </h1>
-          <p className="text-sm text-slate-500">
-            {/* Replace this line with your tracker name from PRD §11. */}
-            Starter
+    <div className="isolate min-h-screen bg-[#07141d] bg-[radial-gradient(#3a697b66_1px,transparent_1px)] bg-[size:12px_12px] font-sans text-text-primary">
+      <a
+        href="#task-board"
+        className={`sr-only z-20 bg-action-primary px-4 py-2 font-mono text-surface-page focus:not-sr-only focus:absolute focus:left-4 focus:top-2 ${FOCUS_RING}`}
+      >
+        Skip to task board
+      </a>
+
+      <header className="relative z-10 border-y border-t-[#618c9d] border-b-[#437b87] bg-[#142c3c] shadow-[0_3px_0_#040d17]">
+        <div className="mx-auto flex min-h-14 max-w-[1680px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 sm:px-7">
+          <div className="flex items-center gap-2.5">
+            <PixelIcon name="moon" className="size-5 shrink-0 text-action-primary" />
+            <h1 className="font-display text-2xl font-semibold leading-none text-brand-primary sm:text-[1.7rem]">Flowstate</h1>
+          </div>
+          <a
+            href="#task-board"
+            className={`flex items-center gap-2 border border-[#183749] border-b-[#88b2ba] border-r-[#88b2ba] bg-[#0c1c29] px-2.5 py-1.5 font-mono text-xs text-[#c6f0ea] shadow-[inset_1px_1px_0_#050e17] hover:bg-[#244753] ${FOCUS_RING}`}
+          >
+            <PixelIcon name="board" />
+            Task Board
+          </a>
+          <p className="ml-auto hidden border-l border-[#507286] pl-4 font-mono text-xs text-[#b5cbd6] md:block">
+            From first prompt to final product.
           </p>
         </div>
       </header>
 
-      {/* TODO M11 project-deliverables: render the Anchor Board (Presentation / Demo / Report / Documentation) above the board. */}
+      <div className="relative mx-auto max-w-[1680px] px-4 pb-8 pt-7 sm:px-7 sm:pb-20 sm:pt-9">
+        <DesktopPlant species="pothos" className="pointer-events-none absolute right-8 top-0 z-10 hidden h-[72px] w-24 md:block" />
+        <main
+          id="task-board"
+          tabIndex={-1}
+          aria-labelledby="board-title"
+          className={`relative flex min-w-0 flex-col border-2 border-[#709aaa] border-b-[#284757] border-r-[#284757] bg-[#142b39] p-1 shadow-[5px_5px_0_#030a13] lg:min-h-[min(530px,calc(100svh-11rem))] ${FOCUS_RING}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border border-[#a5d9d3] border-b-[#1e5b62] border-r-[#1e5b62] bg-[#91d1cc] px-3 py-2 text-[#082c35] shadow-[inset_1px_1px_0_#c8eeea] md:pr-36">
+            <h2 id="board-title" className="flex items-center gap-2.5 font-mono text-sm font-semibold">
+              <PixelIcon name="board" className="size-5 shrink-0" />
+              Task Board
+            </h2>
+            <p className="border border-[#39777b] border-b-[#c9e8e1] border-r-[#c9e8e1] bg-[#b3ded8] px-2 py-0.5 font-mono text-xs">
+              {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
+            </p>
+          </div>
 
-      {/*
-        TODO M4 data-model:
-          Render a Kanban board with the four columns from STAGES.
-          Each column should display the tasks whose status matches its id.
-          Pre-populate 3-4 mock tasks so the board isn't empty on first load.
+          <div className="grid flex-1 grid-cols-1 gap-2.5 bg-[#142b39] p-2.5 sm:grid-cols-2 md:grid-cols-4 lg:gap-3.5 lg:p-3.5">
+            {STAGES.map((stage) => (
+              <BoardColumn key={stage.id} stage={stage} tasks={tasks.filter((task) => task?.status === stage.id)} />
+            ))}
+          </div>
 
-        TODO M5 crud-modal:
-          Add a "+" button that opens a modal with every Task field.
-          Clicking a card should open the same modal in edit mode.
-      */}
-      <main className="flex h-64 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400">
-        Build the four-column board here · M4
-      </main>
+          <footer className="relative flex min-h-8 items-center overflow-visible border border-[#557c8f] border-b-[#99b6be] border-r-[#99b6be] bg-[#0c1d28] px-3 py-1.5 sm:px-[8.75rem]">
+            <p className="font-mono text-xs text-[#bfd9df]">Welcome back, creator.</p>
+            <DesktopPlant species="monstera" className="pointer-events-none absolute -bottom-16 left-1 hidden h-24 w-32 sm:block" />
+            <DesktopPlant species="philodendron" className="pointer-events-none absolute -bottom-16 right-1 hidden h-24 w-32 sm:block" />
+          </footer>
+        </main>
+      </div>
     </div>
   );
 }
