@@ -86,7 +86,7 @@ Use 96 × 96 raster sprites with species-specific silhouettes, crisp shading, an
 ## 4. Component principles
 
 - **Board:** Give the Kanban the strongest title bar and keep its four desktop columns in order: **To Do**, **In Progress**, **Review**, and **Done**.
-- **Greenhouse and Herbarium:** Place a fixed-size plant display above the Anchor Board, with species, growth stage, completion, and pruning controls. Open the Herbarium on demand and show mature species previews with a labeled selection state.
+- **Greenhouse and Herbarium:** Keep the vertical Greenhouse to the left of the Kanban on wide desktops and above it at narrower widths. Place both below the Anchor Board. Use a fixed-size plant display above the species, growth stage, completion, and controls. Open the Herbarium on demand and show mature species previews with a labeled selection state.
 - **Anchor Board:** Keep Presentation, Demo, Report, and Documentation in a quiet utility window above the Kanban.
 - **Cards:** Use square corners, thin outlines, 16 px padding, and a type label with an icon and accent stripe. Put the task title first, with assignee and due date below.
 - **Buttons:** Use a solid lime fill with dark text for primary actions and an outlined treatment for secondary actions.

@@ -157,43 +157,45 @@ export default function Greenhouse({ tasks, now, plant, onPlantChange, onUpdate,
   }
 
   return (
-    <section aria-labelledby="greenhouse-title" className="relative grid items-center gap-x-5 gap-y-4 border border-border-frame border-t-brand-accent bg-surface-card p-3 shadow-[3px_3px_0_#0D0B13] sm:grid-cols-[auto_minmax(0,1fr)] sm:p-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-6 xl:pr-56">
-      <div aria-hidden="true" className="pointer-events-none absolute right-3 top-0 hidden w-48 items-start justify-end border-t-2 border-border-frame xl:flex">
-        <HangingPlant species="pothos" className="size-20" />
-        <HangingPlant species="scindapsus" className="-ml-4 size-[72px]" />
-        <HangingPlant species="philodendron" className="-ml-3 size-16" />
-      </div>
-      <div className="flex min-w-0 items-center gap-4 sm:contents">
-        <div className="relative flex shrink-0 items-end justify-center self-stretch border border-border-frame bg-surface-page bg-[radial-gradient(#66567536_1px,transparent_1px)] bg-[size:8px_8px] px-1 pb-1 shadow-[inset_0_0_0_2px_#191523] sm:px-2">
+    <section className="border border-border-frame border-t-brand-accent bg-surface-card p-1 shadow-[3px_3px_0_#0D0B13]">
+      <header className="flex items-center gap-2 border-b border-border-frame bg-surface-elevated px-3 py-2.5 text-brand-primary">
+        <PixelIcon name="moon" className="size-4 shrink-0" />
+        <h2 id="greenhouse-title" className="font-display text-sm font-semibold">Flowstate Greenhouse</h2>
+      </header>
+      <div className="mx-auto grid max-w-sm gap-3 p-3 min-[1280px]:max-w-none">
+        <div className="relative grid justify-items-center gap-2 border border-border-frame bg-surface-page bg-[radial-gradient(#66567536_1px,transparent_1px)] bg-[size:8px_8px] px-2 pb-2 pt-3 shadow-[inset_0_0_0_2px_#191523]">
           <svg aria-hidden="true" viewBox="0 0 96 96" className="pointer-events-none absolute inset-0 h-full w-full text-brand-primary" shapeRendering="crispEdges">
             <path d="M7 17V7h10m62 0h10v10M7 76v10h10m62 0h10V76" fill="none" stroke="currentColor" strokeOpacity=".33" />
             <path d="M16 17h5v2h-2v2h-1v5h2v2h3v2h-7v-2h-3v-4h-1v-3h2v-3h2Z" fill="currentColor" opacity=".55" />
             <path d="M71 20h1v3h3v1h-3v3h-1v-3h-3v-1h3zm10 13h1v2h2v1h-2v2h-1v-2h-2v-1h2Z" fill="currentColor" opacity=".48" />
             <path d="M21 57h2v2h-2zm51-11h1v1h-1zm-62-6h1v1h-1z" fill="currentColor" opacity=".36" />
           </svg>
+          <div aria-hidden="true" className="pointer-events-none relative flex w-full max-w-48 items-start justify-between border-t border-border-frame">
+            <HangingPlant species="pothos" className="size-14" />
+            <HangingPlant species="scindapsus" className="size-11" />
+            <HangingPlant species="philodendron" className="size-12" />
+          </div>
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-2 border-y border-border-frame bg-surface-elevated shadow-[inset_0_1px_0_#A891CE55]" />
-          <DesktopPlant key={`${species}-${stage}`} species={species} stage={stage} className="relative z-10 size-[80px] motion-safe:animate-plant-growth sm:size-28" />
+          <DesktopPlant key={`${species}-${stage}`} species={species} stage={stage} className="relative z-10 aspect-square w-48 max-w-full motion-safe:animate-plant-growth" />
         </div>
-        <div className="min-w-0 flex-1">
-          <h2 id="greenhouse-title" className="text-base font-semibold leading-tight text-text-primary sm:text-lg">Flowstate Greenhouse</h2>
-          <p className="mt-1.5 font-mono text-xs text-text-muted">
-            <span className="text-botanical-highlight">{PLANT_NAMES[species]}</span> · {STAGES[stage]}
-          </p>
-          <div className="mt-2 flex max-w-sm flex-wrap items-center gap-x-3 gap-y-1">
-            <progress value={done} max={tasks.length || 1} aria-label="Project completion" className="h-2 min-w-12 flex-1 appearance-none [&::-webkit-progress-bar]:border [&::-webkit-progress-bar]:border-brand-accent [&::-webkit-progress-bar]:bg-surface-page [&::-webkit-progress-value]:bg-botanical-mint [&::-moz-progress-bar]:bg-botanical-mint" />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-botanical-highlight">{PLANT_NAMES[species]}</p>
+          <div className="mb-1.5 mt-1 flex flex-wrap items-center justify-between gap-x-2 font-mono text-xs">
+            <span className="text-text-muted">{STAGES[stage]}</span>
             <span className="font-mono text-xs font-medium text-text-primary">{Math.floor(completion * 100)}% complete</span>
           </div>
+          <progress value={done} max={tasks.length || 1} aria-label="Project completion" className="block h-2 w-full appearance-none [&::-webkit-progress-bar]:border [&::-webkit-progress-bar]:border-brand-accent [&::-webkit-progress-bar]:bg-surface-page [&::-webkit-progress-value]:bg-botanical-mint [&::-moz-progress-bar]:bg-botanical-mint" />
         </div>
-      </div>
-      <div className="flex flex-wrap items-end gap-3 sm:col-start-2 lg:col-start-3 lg:border-l lg:border-[#4A3F57] lg:pl-5">
-        <button type="button" aria-haspopup="dialog" className={`${CONTROL} inline-flex items-center gap-1.5`} onClick={() => setHerbarium(true)}>
-          <PixelIcon name="documentation" className="size-3.5 text-brand-primary" />
-          Herbarium
-        </button>
-        <button type="button" onClick={() => setPruning(true)} className={`${CONTROL} inline-flex items-center gap-1.5`}>
-          <PixelIcon name="edit" className="size-3.5 text-brand-primary" />
-          Prune board{items.length > 0 && ` (${items.length})`}
-        </button>
+        <div className="grid gap-2">
+          <button type="button" aria-haspopup="dialog" className={`${CONTROL} inline-flex items-center justify-center gap-1.5`} onClick={() => setHerbarium(true)}>
+            <PixelIcon name="documentation" className="size-3.5 text-brand-primary" />
+            Herbarium
+          </button>
+          <button type="button" aria-haspopup="dialog" onClick={() => setPruning(true)} className={`${CONTROL} inline-flex items-center justify-center gap-1.5`}>
+            <PixelIcon name="edit" className="size-3.5 text-brand-primary" />
+            Prune board{items.length > 0 && ` (${items.length})`}
+          </button>
+        </div>
       </div>
       {herbarium && <Herbarium species={species} onSelect={onPlantChange} onClose={() => setHerbarium(false)} />}
       {pruning && <PruningDialog items={items} onClose={() => setPruning(false)} onUpdate={onUpdate} onDelete={onDelete} />}

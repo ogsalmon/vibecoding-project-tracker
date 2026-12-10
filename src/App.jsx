@@ -484,74 +484,78 @@ export default function App() {
       </header>
 
       <div className="mx-auto grid max-w-[1680px] gap-5 px-4 pb-10 pt-5 sm:gap-6 sm:px-8 sm:pt-7 lg:pb-24">
-        <Greenhouse
-          tasks={tasks}
-          now={now}
-          plant={plant}
-          onPlantChange={setPlant}
-          onUpdate={(id, changes) => setTasks((current) => current.map((task) => task?.id === id ? { ...task, ...changes } : task))}
-          onDelete={(id) => setTasks((current) => current.filter((task) => task?.id !== id))}
-        />
         <AnchorBoard anchors={anchors} onSave={saveAnchor} />
-        <main
-          id="task-board"
-          tabIndex={-1}
-          aria-labelledby="board-title"
-          className={`relative flex min-w-0 flex-col border-2 border-border-frame border-b-[#393046] border-r-[#393046] bg-surface-card p-1 shadow-[5px_5px_0_#0D0B13] lg:min-h-[min(530px,calc(100svh-11rem))] ${FOCUS_RING}`}
-        >
-          <div className="relative flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border border-brand-accent border-b-[#665675] border-r-[#665675] bg-[#3A2D48] px-4 py-2.5 text-text-primary shadow-[inset_1px_1px_0_#554263] sm:px-5">
-            <h2 id="board-title" className="flex items-center gap-2.5 font-mono text-base font-semibold">
-              <PixelIcon name="board" className="size-5 shrink-0" />
-              Task Board
-            </h2>
-            <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 hidden w-16 -translate-x-1/2 justify-center border-b-2 border-border-frame bg-[#A891CE]/20 md:flex">
-              <DesktopPlant species="monstera" className="size-12" />
+        <div className="grid min-w-0 items-start gap-5 sm:gap-6 min-[1280px]:grid-cols-[260px_minmax(0,1fr)]">
+          <aside aria-labelledby="greenhouse-title" className="min-w-0 self-start [@media(min-width:1280px)_and_(min-height:560px)]:sticky [@media(min-width:1280px)_and_(min-height:560px)]:top-5">
+            <Greenhouse
+              tasks={tasks}
+              now={now}
+              plant={plant}
+              onPlantChange={setPlant}
+              onUpdate={(id, changes) => setTasks((current) => current.map((task) => task?.id === id ? { ...task, ...changes } : task))}
+              onDelete={(id) => setTasks((current) => current.filter((task) => task?.id !== id))}
+            />
+          </aside>
+          <main
+            id="task-board"
+            tabIndex={-1}
+            aria-labelledby="board-title"
+            className={`relative flex min-w-0 flex-col border-2 border-border-frame border-b-[#393046] border-r-[#393046] bg-surface-card p-1 shadow-[5px_5px_0_#0D0B13] lg:min-h-[min(530px,calc(100svh-11rem))] ${FOCUS_RING}`}
+          >
+            <div className="relative flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border border-brand-accent border-b-[#665675] border-r-[#665675] bg-[#3A2D48] px-4 py-2.5 text-text-primary shadow-[inset_1px_1px_0_#554263] sm:px-5">
+              <h2 id="board-title" className="flex items-center gap-2.5 font-mono text-base font-semibold">
+                <PixelIcon name="board" className="size-5 shrink-0" />
+                Task Board
+              </h2>
+              <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 hidden w-16 -translate-x-1/2 justify-center border-b-2 border-border-frame bg-[#A891CE]/20 md:flex">
+                <DesktopPlant species="monstera" className="size-12" />
+              </div>
+              <div className="flex items-center gap-3">
+                <p className="border border-border-frame border-b-[#A891CE] border-r-[#A891CE] bg-surface-elevated px-2 py-0.5 font-mono text-xs">
+                  {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
+                </p>
+                <button type="button" onClick={() => setEditor({ task: null })} className={PRIMARY_BUTTON}>+ Add task</button>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <p className="border border-border-frame border-b-[#A891CE] border-r-[#A891CE] bg-surface-elevated px-2 py-0.5 font-mono text-xs">
-                {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
-              </p>
-              <button type="button" onClick={() => setEditor({ task: null })} className={PRIMARY_BUTTON}>+ Add task</button>
-            </div>
-          </div>
 
-          <div className="grid flex-1 grid-cols-1 gap-3 bg-surface-card p-3 sm:grid-cols-2 md:grid-cols-4 lg:gap-4 lg:p-4 xl:gap-5 xl:p-5">
-            {STAGES.map((stage) => (
-              <BoardColumn
-                key={stage.id}
-                stage={stage}
-                tasks={tasks.filter((task) => task?.status === stage.id)}
-                now={now}
-                onEdit={(task) => setEditor({ task })}
-                onHandoff={handOffTask}
-                onCopy={(task) => copyTaskContext(task, setNotice)}
-              />
-            ))}
-          </div>
-
-          <footer className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-border-frame border-b-[#A891CE] border-r-[#A891CE] bg-surface-card px-4 py-2">
-            <p className="font-mono text-xs text-text-muted">Welcome back, creator.</p>
-            <ul aria-label="Deadline legend" className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs">
-              {Object.values(DEADLINE_STYLES).filter(({ legend }) => legend).map(({ icon, legend, tone }) => (
-                <li key={legend} className={`flex items-center gap-1 ${tone}`}>
-                  <PixelIcon name={icon} className="size-3.5" />
-                  {legend}
-                </li>
+            <div className="grid flex-1 grid-cols-1 gap-3 bg-surface-card p-3 sm:grid-cols-2 md:grid-cols-4 lg:gap-4 lg:p-4 xl:gap-5 xl:p-5">
+              {STAGES.map((stage) => (
+                <BoardColumn
+                  key={stage.id}
+                  stage={stage}
+                  tasks={tasks.filter((task) => task?.status === stage.id)}
+                  now={now}
+                  onEdit={(task) => setEditor({ task })}
+                  onHandoff={handOffTask}
+                  onCopy={(task) => copyTaskContext(task, setNotice)}
+                />
               ))}
-            </ul>
-          </footer>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-full hidden h-16 items-end justify-between border-x border-border-frame bg-surface-card px-3 shadow-[0_3px_0_#0D0B13] after:absolute after:inset-x-0 after:bottom-0 after:h-1.5 after:border-y after:border-border-frame after:bg-surface-elevated lg:flex">
-            <div className="flex items-end pb-1.5">
-              <DesktopPlant species="monstera-mint" className="size-14" />
-              <DesktopPlant species="alocasia-black-velvet" className="-ml-2 size-11" />
-              <span className="mb-1 ml-1 h-2.5 w-4 -rotate-6 border border-brand-accent/50 bg-surface-elevated after:mx-0.5 after:mt-[3px] after:block after:border-t after:border-brand-accent/50" />
             </div>
-            <div className="flex items-end pb-1.5">
-              <DesktopPlant species="philodendron" className="size-12" />
-              <HangingPlant species="scindapsus" className="-mb-6 -ml-1 size-14" />
+
+            <footer className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2 border border-border-frame border-b-[#A891CE] border-r-[#A891CE] bg-surface-card px-4 py-2">
+              <p className="font-mono text-xs text-text-muted">Welcome back, creator.</p>
+              <ul aria-label="Deadline legend" className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs">
+                {Object.values(DEADLINE_STYLES).filter(({ legend }) => legend).map(({ icon, legend, tone }) => (
+                  <li key={legend} className={`flex items-center gap-1 ${tone}`}>
+                    <PixelIcon name={icon} className="size-3.5" />
+                    {legend}
+                  </li>
+                ))}
+              </ul>
+            </footer>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-full hidden h-16 items-end justify-between border-x border-border-frame bg-surface-card px-3 shadow-[0_3px_0_#0D0B13] after:absolute after:inset-x-0 after:bottom-0 after:h-1.5 after:border-y after:border-border-frame after:bg-surface-elevated lg:flex">
+              <div className="flex items-end pb-1.5">
+                <DesktopPlant species="monstera-mint" className="size-14" />
+                <DesktopPlant species="alocasia-black-velvet" className="-ml-2 size-11" />
+                <span className="mb-1 ml-1 h-2.5 w-4 -rotate-6 border border-brand-accent/50 bg-surface-elevated after:mx-0.5 after:mt-[3px] after:block after:border-t after:border-brand-accent/50" />
+              </div>
+              <div className="flex items-end pb-1.5">
+                <DesktopPlant species="philodendron" className="size-12" />
+                <HangingPlant species="scindapsus" className="-mb-6 -ml-1 size-14" />
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
       {editor && <TaskDialog task={editor.task} now={now} onSave={saveTask} onClose={() => setEditor(null)} />}
       <Toast notice={notice} className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-end" />
