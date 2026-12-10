@@ -1,6 +1,6 @@
 # Flowstate — Design
 
-**Status:** Milestone 3 design system complete.
+**Status:** Final gothic botanical design.
 
 **Owner:** Olivia Dölling
 
@@ -8,13 +8,13 @@
 
 ## 1. Mood / vibe
 
-Flowstate feels like a magical operating system for creative developers, where gothic editorial typography and celestial geometry frame a crisp 1990s desktop.
+Flowstate feels like a nocturnal greenhouse inside a 1990s desktop. Moonlit typography and botanical pixel art frame a practical project organizer.
 
 Visual references from the supplied mood board:
 
 - **Magic editorial poster.** Lilac typography, orbital diagrams, and thin geometric frames inform the masthead.
 - **Pixel witch desktop.** Square window frames, celestial ornaments, and pixel art inform the panel chrome.
-- **Green CRT editorial grid.** Phosphor lime and monospaced readouts inform primary actions and task metadata.
+- **Botanical pixel-art references.** Fine leaf veins, variegation, and distinct silhouettes inform the plant artwork. The interface uses muted greens and dark, cool pots.
 
 Anti-references include rounded SaaS cards, glassmorphism, and gradient-heavy dashboards.
 
@@ -40,8 +40,8 @@ Use these Tailwind tokens for the dark interface, such as `bg-surface-page` and 
 
 | Token | Hex | When used |
 |---|---|---|
-| `type-feature` | `#C5F58B` | Feature label, sparkles icon, and accent stripe |
-| `type-bug` | `#F59ACB` | Bug label, bug icon, and accent stripe |
+| `type-feature` | `#BFE7C6` | Feature label, sparkle icon, and accent stripe |
+| `type-bug` | `#F3A2C8` | Bug label, bug icon, and accent stripe |
 
 The starter keys `feature` and `bug` remain aliases for `type-feature` and `type-bug`.
 
@@ -49,12 +49,24 @@ The starter keys `feature` and `bug` remain aliases for `type-feature` and `type
 
 | Token | Hex | When used |
 |---|---|---|
-| `due-safe` | `#91D5D0` | Calm label and clock icon for dates more than 2 days out |
-| `due-warning` | `#F5CE80` | Due soon label and alert icon for dates less than 24 hours away |
-| `due-overdue` | `#FF879C` | Overdue label and alert octagon icon for past-due tasks |
-| `due-neutral` | `#A5A0B1` | Done label and check icon, overriding date tint |
+| `due-safe` | `#8ED8D1` | Calm deadline and clock icon with at least 24 hours remaining |
+| `due-warning` | `#F2D28B` | Deadline label and alert icon with less than 24 hours remaining |
+| `due-overdue` | `#FF8EA3` | Overdue label and alert octagon after the deadline |
+| `due-neutral` | `#9FA3B2` | Done label and check icon, overriding date tint |
 
-Use standard date styling between the calm and warning thresholds. Tasks without a due date have no due-date tint.
+Date-only deadlines expire at the end of the selected day in the user's local timezone. Keep background tints subtle. Tasks without a due date have no due-date tint.
+
+### Botanical artwork
+
+| Token | Hex |
+|---|---|
+| `botanical-shadow` | `#203D39` |
+| `botanical-deep` | `#365F56` |
+| `botanical-sage` | `#598C7C` |
+| `botanical-mint` | `#87B6A1` |
+| `botanical-highlight` | `#BDD9C9` |
+
+Use 96 × 96 raster sprites with species-specific silhouettes, crisp shading, and charcoal or muted lavender pots. Suspend trailing plants from frame rails and set upright pots onto window ledges. Keep artwork outside the controls and text.
 
 ## 3. Typography
 
@@ -73,8 +85,9 @@ Use standard date styling between the calm and warning thresholds. Tasks without
 
 ## 4. Component principles
 
-- **Board:** Put the Anchor Board above four equal-width Kanban columns titled **To Do**, **In Progress**, **Review**, and **Done**, in that order.
-- **Anchor Board:** Group Presentation, Demo, Report, and Documentation in one outlined retro window with a title bar.
+- **Board:** Give the Kanban the strongest title bar and keep its four desktop columns in order: **To Do**, **In Progress**, **Review**, and **Done**.
+- **Greenhouse and Herbarium:** Place a fixed-size plant display above the Anchor Board, with species, growth stage, completion, and pruning controls. Open the Herbarium on demand and show mature species previews with a labeled selection state.
+- **Anchor Board:** Keep Presentation, Demo, Report, and Documentation in a quiet utility window above the Kanban.
 - **Cards:** Use square corners, thin outlines, 16 px padding, and a type label with an icon and accent stripe. Put the task title first, with assignee and due date below.
 - **Buttons:** Use a solid lime fill with dark text for primary actions and an outlined treatment for secondary actions.
 - **Modal:** Use a centered, square-cornered window with an elevated title bar, a hard offset shadow, and an opaque surface. Keep keyboard focus inside while open and return it to the trigger on close.
@@ -95,10 +108,10 @@ Use familiar action labels and give confirmations a light touch of magic.
 | Empty column | Every creation starts with an idea. |
 | Save button | Save task |
 | Save toast | Spell saved. |
-| Copy button | Copy as Prompt Context |
-| Copy toast | Magic copied to clipboard. |
+| Copy button | Copy Context |
+| Copy toast | Context copied to clipboard. |
 | Confirm-delete | Delete this task? This action is permanent. |
-| Handoff toast (M7 `task-owner`) | New familiar assigned. |
+| Handoff toast (M7 `task-owner`) | Task handed off to {name}. |
 | Task moved to Done | Another spell complete. |
 | Optional decorative desktop motto | Focus. Plan. Manifest. Repeat. |
 
@@ -106,14 +119,14 @@ Use familiar action labels and give confirmations a light touch of magic.
 
 - **Product name:** Flowstate
 - **Tagline:** From first prompt to final product.
-- **Wordmark style:** Set Flowstate in semibold Cinzel using `brand-primary`, with an optional four-point star beside it.
+- **Wordmark style:** Set FLOWSTATE in semibold Cinzel using `brand-primary`. Use the moonlight crescent and mint leaf mark in the toolbar and favicon.
 
 ## 7. Out of scope (this hackathon)
 
 - Theme switching and additional themes.
-- Motion beyond an optional toast fade of up to 200 ms.
+- Decorative motion beyond brief growth and toast transitions. Respect reduced-motion preferences.
 - Custom icon sets. Use Lucide for functional icons and reserve pixel art for decoration.
 
 ---
 
-*DESIGN.md version: Flowstate Milestone 3*
+*DESIGN.md version: Flowstate final botanical refinement*
