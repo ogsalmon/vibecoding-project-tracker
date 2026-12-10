@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DesktopPlant, PixelIcon } from './DesktopArt.jsx';
 import { getDeadline } from './deadline.js';
 import { formatTaskContext } from './taskContext.js';
+import AnchorBoard, { EMPTY_ANCHORS } from './AnchorBoard.jsx';
 
 /**
  * @typedef {Object} Task
@@ -26,6 +27,14 @@ export const STAGES = [
 ];
 
 export const TEAM = ['Olivia Dölling', 'Codex', 'Claude'];
+
+function restoreAnchors(saved) {
+  const entries = Array.isArray(saved) ? saved : [];
+  return EMPTY_ANCHORS.map((anchor) => ({
+    ...anchor,
+    url: entries.find((item) => item?.id === anchor.id)?.url ?? null,
+  }));
+}
 
 const ASSIGNEE_AVATARS = {
   [TEAM[0]]: { initials: 'OD', tone: 'bg-action-primary' },
@@ -437,11 +446,19 @@ function TaskDialog({ task, now, onClose, onSave }) {
 
 export default function App() {
   const [savedTasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
+  const [savedAnchors, setAnchors] = useLocalStorage('vibetracker.anchors', EMPTY_ANCHORS);
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useNotice();
   const [, setClock] = useState(Date.now);
   const now = new Date();
   const tasks = Array.isArray(savedTasks) ? savedTasks : [];
+  const anchors = restoreAnchors(savedAnchors);
+
+  function saveAnchor(id, url) {
+    setAnchors((current) => restoreAnchors(current).map((anchor) =>
+      anchor.id === id ? { ...anchor, url } : anchor,
+    ));
+  }
 
   useEffect(() => {
     const refresh = () => setClock(Date.now());
@@ -502,6 +519,7 @@ export default function App() {
 
       <div className="relative mx-auto max-w-[1680px] px-4 pb-8 pt-7 sm:px-7 sm:pb-20 sm:pt-9">
         <DesktopPlant species="pothos" className="pointer-events-none absolute right-8 top-0 z-10 hidden h-[72px] w-24 md:block" />
+        <AnchorBoard anchors={anchors} onSave={saveAnchor} />
         <main
           id="task-board"
           tabIndex={-1}

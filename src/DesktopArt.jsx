@@ -41,6 +41,12 @@ export function DesktopPlant({ species, className }) {
 }
 
 const PIXEL_ICONS = {
+  anchor: 'M6 1h4v4H9v2h3v2H9v4h3v-2h3v3h-2v2H3v-2H1v-3h3v2h3V9H4V7h3V5H6zm1 1v2h2V2z',
+  presentation: 'M1 2h14v9H9v2h2v2H5v-2h2v-2H1zm2 2v5h10V4z',
+  demo: 'M1 2h14v12H1zm2 2v8h10V4zm3 1h2v2h2v2H8v2H6z',
+  report: 'M3 1h8v2h2v12H3zm2 2v10h6V5H9V3zm1 4h4v1H6zm0 3h4v1H6z',
+  documentation: 'M1 2h5v1h4V2h5v11h-5v1H6v-1H1zm2 2v7h3v1h1V5H6V4zm9 0h-2v1H9v7h1v-1h3V4z',
+  external: 'M8 1h7v7h-2V4L8 9 7 8l5-5H8zM1 4h5v2H3v7h7v-3h2v5H1z',
   copy: 'M1 1h10v3H9V3H3v8h2v2H1zm5 4h9v10H6zm2 2v6h5V7z',
   edit: 'M11 1h2v1h2v2h1v2l-2 2-5-5zM8 4l5 5-6 6-7 1 1-7zm-6 7-1 4 4-1z',
   clock: 'M4 1h8v2h2v2h1v6h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm0 4H3v6h1v2h8v-2h1V5h-1V3H4zm3 0h2v3h3v2H7z',
