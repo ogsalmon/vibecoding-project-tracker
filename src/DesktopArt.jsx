@@ -41,6 +41,10 @@ export function DesktopPlant({ species, className }) {
 }
 
 const PIXEL_ICONS = {
+  clock: 'M4 1h8v2h2v2h1v6h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm0 4H3v6h1v2h8v-2h1V5h-1V3H4zm3 0h2v3h3v2H7z',
+  warning: 'M7 1h2v2h2v3h2v3h2v3h1v3H0v-3h1V9h2V6h2V3h2zm0 5v4h2V6zm0 5v2h2v-2z',
+  overdue: 'M4 1h8v2h2v2h1v6h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm3 3v5h2V4zm0 6v2h2v-2z',
+  'no-deadline': 'M2 7h12v2H2z',
   sparkle: 'M6 1h2v4h2v2h4v2h-4v2H8v4H6v-4H4V9H0V7h4V5h2zm7 0h1v2h2v1h-2v2h-1V4h-2V3h2z',
   bug: 'M3 1h2v2h2v2h2V3h2V1h2v2h-2v2h2v3h3v2h-3v2h2v2h-3v1H4v-1H1v-2h2v-2H0V8h3V5h2V3H3zm4 6v6h2V7z',
   board: 'M1 2h14v12H1zm2 3v7h2V5zm4 0v7h2V5zm4 0v7h2V5z',

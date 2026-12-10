@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DesktopPlant, PixelIcon } from './DesktopArt.jsx';
+import { getDeadline } from './deadline.js';
 
 /**
  * @typedef {Object} Task
@@ -113,6 +114,14 @@ const TASK_TYPES = {
   bug: { label: 'Bug', icon: 'bug', tone: 'text-type-bug' },
 };
 
+const DEADLINE_STYLES = {
+  calm: { icon: 'clock', legend: 'Calm', tone: 'text-due-safe', card: 'border-due-safe/70 bg-[#142e33]' },
+  warning: { icon: 'warning', legend: 'Under 24h', tone: 'text-due-warning', card: 'border-due-warning/70 bg-[#302b22]' },
+  overdue: { icon: 'overdue', legend: 'Overdue', tone: 'text-due-overdue', card: 'border-due-overdue/70 bg-[#33242f]' },
+  done: { icon: 'done', legend: 'Done', tone: 'text-due-neutral', card: 'border-due-neutral/70 bg-[#252832]' },
+  none: { icon: 'no-deadline', tone: 'text-[#b5cbd6]', card: 'border-[#426273] border-b-[#172b39] border-r-[#172b39] bg-[#132630]' },
+};
+
 function TypeBadge({ type }) {
   if (!Object.hasOwn(TASK_TYPES, type)) return null;
   const { label, icon, tone } = TASK_TYPES[type];
@@ -137,9 +146,12 @@ function AssigneeAvatar({ name }) {
   );
 }
 
-function TaskCard({ task, onEdit, onHandoff }) {
+function TaskCard({ task, now, onEdit, onHandoff }) {
+  const deadline = getDeadline(task, now);
+  const { icon, tone, card } = DEADLINE_STYLES[deadline.state];
+
   return (
-    <li className="min-w-0 break-words border border-[#426273] border-b-[#172b39] border-r-[#172b39] bg-[#132630] p-3.5 shadow-[2px_2px_0_#07121b] xl:p-4">
+    <li className={`min-w-0 break-words border p-3.5 shadow-[2px_2px_0_#07121b] xl:p-4 ${card}`}>
       <h4 className="text-base font-semibold leading-snug text-text-primary">
         <button type="button" onClick={() => onEdit(task)} className={`text-left [overflow-wrap:anywhere] hover:underline ${FOCUS_RING}`}>
           {task.title}
@@ -157,12 +169,14 @@ function TaskCard({ task, onEdit, onHandoff }) {
             <span className="min-w-0 [overflow-wrap:anywhere]">{task.assignee}</span>
           </dd>
         </div>
-        {task.dueDate && (
-          <div className="flex flex-wrap gap-x-2 gap-y-1">
-            <dt className="text-[#b5cbd6]">Due</dt>
-            <dd><time dateTime={task.dueDate}>{task.dueDate}</time></dd>
-          </div>
-        )}
+        <div>
+          <dt className="sr-only">Deadline</dt>
+          <dd className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${tone}`}>
+            <PixelIcon name={icon} className="size-3.5 shrink-0" />
+            <span className="font-medium">{deadline.label}</span>
+            {deadline.date && <time dateTime={deadline.date} className="text-[#b5cbd6]">{deadline.date}</time>}
+          </dd>
+        </div>
       </dl>
       <select
         aria-label={`Hand off to… (${task.title})`}
@@ -179,7 +193,7 @@ function TaskCard({ task, onEdit, onHandoff }) {
   );
 }
 
-function BoardColumn({ stage, tasks, onEdit, onHandoff }) {
+function BoardColumn({ stage, tasks, now, onEdit, onHandoff }) {
   return (
     <section
       aria-labelledby={`stage-${stage.id}`}
@@ -194,7 +208,7 @@ function BoardColumn({ stage, tasks, onEdit, onHandoff }) {
       </div>
       {tasks.length > 0 ? (
         <ul className="grid gap-3 p-2.5 xl:p-3">
-          {tasks.map((task) => <TaskCard key={task.id} task={task} onEdit={onEdit} onHandoff={onHandoff} />)}
+          {tasks.map((task) => <TaskCard key={task.id} task={task} now={now} onEdit={onEdit} onHandoff={onHandoff} />)}
         </ul>
       ) : (
         <p className="m-2.5 border border-dashed border-[#476e7e] p-3 text-sm text-[#b5cbd6]">
@@ -302,7 +316,19 @@ export default function App() {
   const [savedTasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
   const [editor, setEditor] = useState(null);
   const [handoffNotice, setHandoffNotice] = useState(null);
+  const [, setClock] = useState(Date.now);
+  const now = new Date();
   const tasks = Array.isArray(savedTasks) ? savedTasks : [];
+
+  useEffect(() => {
+    const refresh = () => setClock(Date.now());
+    const timer = window.setInterval(refresh, 1000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
   useEffect(() => {
     if (!handoffNotice) return;
@@ -384,14 +410,23 @@ export default function App() {
                 key={stage.id}
                 stage={stage}
                 tasks={tasks.filter((task) => task?.status === stage.id)}
+                now={now}
                 onEdit={(task) => setEditor({ task })}
                 onHandoff={handOffTask}
               />
             ))}
           </div>
 
-          <footer className="relative flex min-h-8 items-center overflow-visible border border-[#557c8f] border-b-[#99b6be] border-r-[#99b6be] bg-[#0c1d28] px-3 py-1.5 sm:px-[8.75rem]">
+          <footer className="relative flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2 overflow-visible border border-[#557c8f] border-b-[#99b6be] border-r-[#99b6be] bg-[#0c1d28] px-3 py-1.5 sm:px-[8.75rem]">
             <p className="font-mono text-xs text-[#bfd9df]">Welcome back, creator.</p>
+            <ul aria-label="Deadline legend" className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs">
+              {Object.values(DEADLINE_STYLES).filter(({ legend }) => legend).map(({ icon, legend, tone }) => (
+                <li key={legend} className={`flex items-center gap-1 ${tone}`}>
+                  <PixelIcon name={icon} className="size-3.5" />
+                  {legend}
+                </li>
+              ))}
+            </ul>
             <DesktopPlant species="monstera" className="pointer-events-none absolute -bottom-16 left-1 hidden h-24 w-32 sm:block" />
             <DesktopPlant species="philodendron" className="pointer-events-none absolute -bottom-16 right-1 hidden h-24 w-32 sm:block" />
           </footer>
