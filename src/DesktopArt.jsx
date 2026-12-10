@@ -46,6 +46,7 @@ export function HangingPlant({ species, className }) {
 
 
 const PIXEL_ICONS = {
+  grip: 'M4 2h3v3H4zm5 0h3v3H9zM4 7h3v3H4zm5 0h3v3H9zM4 12h3v3H4zm5 0h3v3H9z',
   anchor: 'M6 1h4v4H9v2h3v2H9v4h3v-2h3v3h-2v2H3v-2H1v-3h3v2h3V9H4V7h3V5H6zm1 1v2h2V2z',
   presentation: 'M1 2h14v9H9v2h2v2H5v-2h2v-2H1zm2 2v5h10V4z',
   demo: 'M1 2h14v12H1zm2 2v8h10V4zm3 1h2v2h2v2H8v2H6z',

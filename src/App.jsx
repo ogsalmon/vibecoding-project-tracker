@@ -116,13 +116,15 @@ function AssigneeAvatar({ name }) {
   );
 }
 
-function TaskCard({ task, now, onEdit, onHandoff, onCopy }) {
+const TASK_DRAG_TYPE = 'application/x-flowstate-task';
+
+function TaskCard({ task, now, onEdit, onHandoff, onCopy, isDragging, onDragStart, onDragEnd }) {
   const deadline = getDeadline(task, now);
   const { icon, tone, card } = DEADLINE_STYLES[deadline.state];
 
   return (
-    <li className={`relative isolate min-w-0 break-words border p-4 shadow-[2px_2px_0_#0D0B13] xl:p-5 ${card}`}>
-      <h4 className="pr-8 text-base font-semibold leading-snug text-text-primary">
+    <li className={`relative isolate min-w-0 break-words border p-4 shadow-[2px_2px_0_#0D0B13] motion-safe:transition-[opacity,transform] motion-safe:duration-150 xl:p-5 ${card} ${isDragging ? 'opacity-55 motion-safe:scale-[0.98]' : ''}`}>
+      <h4 className="pr-14 text-base font-semibold leading-snug text-text-primary">
         <button
           type="button"
           aria-label={`Edit task: ${task.title}`}
@@ -135,6 +137,23 @@ function TaskCard({ task, now, onEdit, onHandoff, onCopy }) {
           </span>
         </button>
       </h4>
+      <span
+        aria-hidden="true"
+        title="Drag task to another column"
+        draggable
+        onDragStart={(event) => {
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData(TASK_DRAG_TYPE, task.id);
+          const element = event.currentTarget.closest('li');
+          const bounds = element.getBoundingClientRect();
+          event.dataTransfer.setDragImage(element, event.clientX - bounds.left, event.clientY - bounds.top);
+          onDragStart(task);
+        }}
+        onDragEnd={onDragEnd}
+        className={`absolute right-10 top-3 z-10 grid size-6 select-none place-items-center text-text-muted hover:bg-surface-elevated hover:text-brand-primary ${isDragging ? 'cursor-grabbing' : 'cursor-grab active:cursor-grabbing'}`}
+      >
+        <PixelIcon name="grip" className="pointer-events-none size-3.5" />
+      </span>
       <div className="mt-2.5"><TypeBadge type={task.type} /></div>
       {task.description && (
         <p className="mt-3 text-sm leading-relaxed text-[#C8BCD3]">{task.description}</p>
@@ -174,11 +193,30 @@ function TaskCard({ task, now, onEdit, onHandoff, onCopy }) {
   );
 }
 
-function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
+function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy, drag, onDragStart, onDragEnd, onDragTarget, onDropTask }) {
+  const isTarget = drag?.target === stage.id;
+
   return (
     <section
       aria-labelledby={`stage-${stage.id}`}
-      className="min-w-0 border border-border-frame border-b-[#0D0B13] border-r-[#0D0B13] bg-surface-page shadow-[inset_1px_1px_0_#0D0B13,2px_2px_0_#0D0B13]"
+      onDragOver={(event) => {
+        if (!drag || drag.status === stage.id || !event.dataTransfer.types.includes(TASK_DRAG_TYPE)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        if (!isTarget) onDragTarget(stage.id);
+      }}
+      onDragLeave={(event) => {
+        const next = event.relatedTarget;
+        if (isTarget && !(next instanceof Node && event.currentTarget.contains(next))) {
+          onDragTarget(null);
+        }
+      }}
+      onDrop={(event) => {
+        if (!drag || event.dataTransfer.getData(TASK_DRAG_TYPE) !== drag.id) return;
+        event.preventDefault();
+        onDropTask(stage.id);
+      }}
+      className={`min-w-0 border border-border-frame border-b-[#0D0B13] border-r-[#0D0B13] shadow-[inset_1px_1px_0_#0D0B13,2px_2px_0_#0D0B13] motion-safe:transition-colors ${isTarget ? 'bg-surface-elevated ring-1 ring-brand-accent/70' : 'bg-surface-page'}`}
     >
       <div className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-brand-accent px-2.5 py-2 shadow-[inset_0_1px_0_#ffffff26,inset_0_-2px_0_#020c1855] lg:px-3 ${STAGE_STYLES[stage.id]}`}>
         <PixelIcon name={stage.id} className="size-4 shrink-0" />
@@ -190,7 +228,17 @@ function BoardColumn({ stage, tasks, now, onEdit, onHandoff, onCopy }) {
       {tasks.length > 0 ? (
         <ul className="grid gap-3.5 p-3 xl:p-3.5">
           {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} now={now} onEdit={onEdit} onHandoff={onHandoff} onCopy={onCopy} />
+            <TaskCard
+              key={task.id}
+              task={task}
+              now={now}
+              onEdit={onEdit}
+              onHandoff={onHandoff}
+              onCopy={onCopy}
+              isDragging={drag?.id === task.id}
+              onDragStart={onDragStart}
+              onDragEnd={onDragEnd}
+            />
           ))}
         </ul>
       ) : (
@@ -411,6 +459,7 @@ export default function App() {
   const [savedAnchors, setAnchors] = useLocalStorage('vibetracker.anchors', EMPTY_ANCHORS);
   const [plant, setPlant] = useLocalStorage('vibetracker.greenhousePlant', 'monstera');
   const [editor, setEditor] = useState(null);
+  const [drag, setDrag] = useState(null);
   const [notice, setNotice] = useNotice();
   const [, setClock] = useState(Date.now);
   const now = new Date();
@@ -438,6 +487,13 @@ export default function App() {
 
     setTasks((current) => current.map((item) => item?.id === task.id ? { ...item, assignee } : item));
     setNotice({ message: `Task handed off to ${assignee}.` });
+  }
+
+  function dropTask(status) {
+    if (drag && drag.status !== status) {
+      setTasks((current) => current.map((task) => task?.id === drag.id ? { ...task, status } : task));
+    }
+    setDrag(null);
   }
 
   function saveTask(task) {
@@ -528,6 +584,11 @@ export default function App() {
                   onEdit={(task) => setEditor({ task })}
                   onHandoff={handOffTask}
                   onCopy={(task) => copyTaskContext(task, setNotice)}
+                  drag={drag}
+                  onDragStart={({ id, status }) => setDrag({ id, status, target: null })}
+                  onDragEnd={() => setDrag(null)}
+                  onDragTarget={(target) => setDrag((current) => current && { ...current, target })}
+                  onDropTask={dropTask}
                 />
               ))}
             </div>
