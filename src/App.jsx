@@ -102,10 +102,32 @@ const STAGE_STYLES = {
   done: 'bg-[#244c46] text-[#c6f3d9]',
 };
 
-function TaskCard({ task }) {
+const TASK_TYPES = {
+  feature: { label: 'Feature', icon: 'sparkle', tone: 'text-type-feature' },
+  bug: { label: 'Bug', icon: 'bug', tone: 'text-type-bug' },
+};
+
+function TypeBadge({ type }) {
+  if (!Object.hasOwn(TASK_TYPES, type)) return null;
+  const { label, icon, tone } = TASK_TYPES[type];
+
+  return (
+    <span className={`inline-flex items-center gap-1.5 border border-current border-l-[3px] bg-surface-page px-2 py-0.5 font-mono text-xs font-medium ${tone}`}>
+      <PixelIcon name={icon} className="size-3.5 shrink-0" />
+      {label}
+    </span>
+  );
+}
+
+function TaskCard({ task, onEdit }) {
   return (
     <li className="min-w-0 break-words border border-[#426273] border-b-[#172b39] border-r-[#172b39] bg-[#132630] p-3.5 shadow-[2px_2px_0_#07121b] xl:p-4">
-      <h4 className="text-base font-semibold leading-snug text-text-primary">{task.title}</h4>
+      <h4 className="text-base font-semibold leading-snug text-text-primary">
+        <button type="button" onClick={() => onEdit(task)} className={`text-left [overflow-wrap:anywhere] hover:underline ${FOCUS_RING}`}>
+          {task.title}
+        </button>
+      </h4>
+      <div className="mt-2"><TypeBadge type={task.type} /></div>
       {task.description && (
         <p className="mt-2 text-sm leading-relaxed text-[#b5cbd6]">{task.description}</p>
       )}
@@ -125,7 +147,7 @@ function TaskCard({ task }) {
   );
 }
 
-function BoardColumn({ stage, tasks }) {
+function BoardColumn({ stage, tasks, onEdit }) {
   return (
     <section
       aria-labelledby={`stage-${stage.id}`}
@@ -140,7 +162,7 @@ function BoardColumn({ stage, tasks }) {
       </div>
       {tasks.length > 0 ? (
         <ul className="grid gap-3 p-2.5 xl:p-3">
-          {tasks.map((task) => <TaskCard key={task.id} task={task} />)}
+          {tasks.map((task) => <TaskCard key={task.id} task={task} onEdit={onEdit} />)}
         </ul>
       ) : (
         <p className="m-2.5 border border-dashed border-[#476e7e] p-3 text-sm text-[#b5cbd6]">
@@ -152,10 +174,111 @@ function BoardColumn({ stage, tasks }) {
 }
 
 const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary';
+const PRIMARY_BUTTON = `border border-[#ddf3e1] border-b-[#5a826d] border-r-[#5a826d] bg-action-primary px-3 py-1.5 font-mono text-xs font-medium text-surface-page hover:bg-[#d6f1db] ${FOCUS_RING}`;
+const FIELD = `w-full min-w-0 border border-[#638999] bg-[#0b1924] px-2.5 py-2 text-sm text-text-primary ${FOCUS_RING}`;
+
+function TaskDialog({ task, onClose, onSave }) {
+  const dialog = useRef(null);
+  const [type, setType] = useState(task?.type ?? 'feature');
+
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+  }, []);
+
+  function submit(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const title = fields.get('title').trim();
+    if (!title) {
+      const titleField = event.currentTarget.elements.namedItem('title');
+      titleField.setCustomValidity('Enter a task title.');
+      titleField.reportValidity();
+      return;
+    }
+
+    onSave({
+      ...task,
+      id: task?.id ?? (globalThis.crypto?.randomUUID?.() ?? String(Date.now())),
+      title,
+      description: fields.get('description').trim(),
+      type,
+      status: fields.get('status'),
+      assignee: fields.get('assignee'),
+      dueDate: fields.get('dueDate') || null,
+      createdDate: task?.createdDate ?? new Date().toISOString().slice(0, 10),
+    });
+    dialog.current.close();
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      onClose={onClose}
+      aria-labelledby="task-dialog-title"
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto border-2 border-[#709aaa] bg-[#142b39] p-1 text-text-primary shadow-[5px_5px_0_#030a13] backdrop:bg-surface-page/80"
+    >
+      <h2 id="task-dialog-title" className="bg-[#91d1cc] px-3 py-2 font-mono text-sm font-medium text-[#082c35]">
+        {task ? 'Edit task' : 'Add task'}
+      </h2>
+      <form onSubmit={submit} className="grid gap-4 p-3 sm:p-4">
+        <label className="grid gap-1.5 text-sm">
+          Title
+          <input name="title" required autoFocus defaultValue={task?.title} onInput={(event) => event.currentTarget.setCustomValidity('')} className={FIELD} />
+        </label>
+        <label className="grid gap-1.5 text-sm">
+          Description
+          <textarea name="description" rows={3} defaultValue={task?.description} className={FIELD} />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <label htmlFor="task-type" className="text-sm">Type</label>
+            <div className="flex items-center gap-2">
+              <select id="task-type" name="type" value={type} onChange={(event) => setType(event.target.value)} className={FIELD}>
+                {Object.entries(TASK_TYPES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+              <TypeBadge type={type} />
+            </div>
+          </div>
+          <label className="grid gap-1.5 text-sm">
+            Status
+            <select name="status" defaultValue={task?.status ?? STAGES[0].id} className={FIELD}>
+              {STAGES.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm">
+            Assignee
+            <select name="assignee" defaultValue={task?.assignee ?? TEAM[0]} className={FIELD}>
+              {TEAM.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm">
+            Due date
+            <input name="dueDate" type="date" defaultValue={task?.dueDate ?? ''} className={FIELD} />
+          </label>
+        </div>
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={() => dialog.current.close()} className={`border border-[#638999] px-3 py-1.5 font-mono text-xs ${FOCUS_RING}`}>Cancel</button>
+          <button type="submit" className={PRIMARY_BUTTON}>Save task</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
 
 export default function App() {
-  const [savedTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
+  const [savedTasks, setTasks] = useLocalStorage('vibetracker.tasks', SAMPLE_TASKS);
+  const [editor, setEditor] = useState(null);
   const tasks = Array.isArray(savedTasks) ? savedTasks : [];
+
+  function saveTask(task) {
+    setTasks((current) => {
+      const list = Array.isArray(current) ? current : [];
+      return editor.task
+        ? list.map((item) => item?.id === task.id ? task : item)
+        : [...list, task];
+    });
+  }
 
   return (
     <div className="isolate min-h-screen bg-[#07141d] bg-[radial-gradient(#3a697b66_1px,transparent_1px)] bg-[size:12px_12px] font-sans text-text-primary">
@@ -198,14 +321,17 @@ export default function App() {
               <PixelIcon name="board" className="size-5 shrink-0" />
               Task Board
             </h2>
-            <p className="border border-[#39777b] border-b-[#c9e8e1] border-r-[#c9e8e1] bg-[#b3ded8] px-2 py-0.5 font-mono text-xs">
-              {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="border border-[#39777b] border-b-[#c9e8e1] border-r-[#c9e8e1] bg-[#b3ded8] px-2 py-0.5 font-mono text-xs">
+                {tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}
+              </p>
+              <button type="button" onClick={() => setEditor({ task: null })} className={PRIMARY_BUTTON}>+ Add task</button>
+            </div>
           </div>
 
           <div className="grid flex-1 grid-cols-1 gap-2.5 bg-[#142b39] p-2.5 sm:grid-cols-2 md:grid-cols-4 lg:gap-3.5 lg:p-3.5">
             {STAGES.map((stage) => (
-              <BoardColumn key={stage.id} stage={stage} tasks={tasks.filter((task) => task?.status === stage.id)} />
+              <BoardColumn key={stage.id} stage={stage} tasks={tasks.filter((task) => task?.status === stage.id)} onEdit={(task) => setEditor({ task })} />
             ))}
           </div>
 
@@ -216,6 +342,7 @@ export default function App() {
           </footer>
         </main>
       </div>
+      {editor && <TaskDialog task={editor.task} onSave={saveTask} onClose={() => setEditor(null)} />}
     </div>
   );
 }
